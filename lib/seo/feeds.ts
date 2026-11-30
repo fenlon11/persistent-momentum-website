@@ -10,9 +10,12 @@ const NEWS_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 // Google News sitemap: news published in the last 48 h only, with the required tags.
 // publication_date is the original publish date (a calendar day, read as 00:00 UTC).
+// With nothing in the window, list the newest news article as a plain <url> with no news tags,
+// so the file is never an empty urlset Google flags as an error (fenlon11/pmOS#3280; Google
+// allows an older article to stay once its <news:news> tag is removed).
 export function newsSitemapXml(articles: Article[], now = new Date()) {
-  const recent = articles.filter((a) => {
-    if (a.type !== 'news') return false;
+  const news = articles.filter((a) => a.type === 'news');
+  const recent = news.filter((a) => {
     const age = now.getTime() - Date.parse(`${a.publishedAt}T00:00:00Z`);
     return age >= 0 && age <= NEWS_WINDOW_MS;
   });
@@ -29,6 +32,14 @@ export function newsSitemapXml(articles: Article[], now = new Date()) {
     </news:news>
   </url>`,
   );
+  if (urls.length === 0 && news.length > 0) {
+    const newest = news.reduce((a, b) =>
+      b.publishedAt > a.publishedAt || (b.publishedAt === a.publishedAt && b.href > a.href) ? b : a,
+    );
+    urls.push(`  <url>
+    <loc>${escapeXml(absoluteUrl(newest.href))}</loc>
+  </url>`);
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
 ${urls.map((u) => `${u}\n`).join('')}</urlset>

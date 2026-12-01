@@ -1,0 +1,70 @@
+---
+title: Claude can now turn the artifacts you build into Mac and Windows apps
+description: >-
+  Anthropic's Install as app beta turns Claude artifacts into Mac and Windows
+  desktop apps, each with its own icon, window and permission settings.
+type: news
+publishedAt: '2026-12-01'
+updatedAt: '2026-12-01'
+author: elle-evate
+status: published
+tags:
+  - anthropic
+  - claude
+  - artifacts
+  - desktop-apps
+statusLabel: rolling-out
+sources:
+  - title: Turn artifacts into Mac and Windows apps
+    url: 'https://claude.com/resources/articles/install-as-app'
+    publisher: Anthropic
+  - title: Release notes | Claude Help Center
+    url: 'https://support.claude.com/en/articles/12138966-release-notes'
+    publisher: Anthropic
+  - title: Install an app as an artifact
+    url: >-
+      https://support.claude.com/en/articles/18516354-install-an-artifact-as-an-app
+    publisher: Anthropic
+---
+On November 24, Anthropic started rolling out a beta feature called **Install as app**. It turns an artifact you built in a Claude chat into a desktop app on Mac or Windows. An artifact is something Claude makes for you in a conversation, like a chart, a webpage or a small working tool. If you've built a tracker or a dashboard in Claude, you can now install it, open it like any other app and share it with your team, all without a developer.
+
+## What Anthropic shipped
+
+[Anthropic's announcement](https://claude.com/resources/articles/install-as-app) says an installed app gets its own icon and opens in its own window instead of inside Claude. Each app can use Claude and your connectors (the links you've set up between Claude and your other tools), and it updates itself when you edit the artifact behind it. Installed apps can also send notifications and add items to your menu bar or system tray.
+
+Anthropic gives two everyday examples: a meeting prep page that pulls from your calendar and email, and a tracker for the orders that need to ship that day. In the company's words, "If you rely on a tool for work, it should open like the rest of your apps and remind you when something needs your attention."
+
+The process is short. You describe the app to Claude, try it as an artifact, then choose "Install as app" from the Share menu in Claude for Mac or Windows. You don't have to package or sign anything. The app runs on your Claude account, so there's no API key or separate login. The Claude Help Center [release notes](https://support.claude.com/en/articles/12138966-release-notes) list the feature under November 24 and confirm it is in beta.
+
+## Permissions, in plain terms
+
+Apps start with limited access, and you decide how much more they get. There are three levels:
+
+- **Default:** the app can only do what it could do in a web browser.
+- **App permissions:** the app can ask for common features such as notifications, windows that stay on top or global keyboard shortcuts.
+- **Full computer access:** the app can ask to run programs and to read, change or delete your files without checking with you each time.
+
+Your approval only covers the current version of an app. Claude asks again after every update, including your own edits. One exception matters: if part of an app comes from another website, that part can change without Claude asking you again. You can only give full access to apps you made yourself or, on Team and Enterprise, apps made by people in your organization. Anthropic doesn't review apps before you install them.
+
+## Who can use it
+
+Anthropic says the beta is rolling out on all plans, with some limits:
+
+- It's on by default for Team plans, with full access turned off.
+- On Enterprise it stays off until an owner turns it on. Team and Enterprise admins can switch app permissions and full access on or off for the whole organization.
+- HIPAA-ready organizations and hybrid deployments can't use it.
+- You have to be online and signed in to Claude to open an app.
+- Claude Docs, Slides and Sheets can't be installed.
+- Every request an app sends to Claude counts toward your plan's usage limits.
+
+## What it means for your business
+
+This cuts out a step for small internal tools. Until now, a tool someone built in a chat stayed buried in that chat. Now it can sit in the dock or taskbar of the person who needs it. Take a small e-commerce shop. The owner asks Claude for a page listing the orders that have to ship today, tests it as an artifact, installs it, and shares it with the person who packs orders. That person gets a notification when something needs attention and never has to open a chat.
+
+Before you roll this out, sort out three things:
+
+1. **Decide who can grant full access.** On Team plans the feature is already on, though full access starts off. Keep it off until you have a short rule for which apps deserve it, since Anthropic doesn't check them.
+2. **Watch your usage.** An app that calls Claude every time someone opens it uses up your plan's limits. Start with one app and see how much it uses before you add more.
+3. **Expect permission prompts after edits.** Each change triggers a new approval. Let your team know so they don't approve every prompt without reading it.
+
+If you work in a regulated field and use a HIPAA-ready setup, this feature isn't available to you yet. To test it, update Claude for Mac or Windows, open an artifact you use every day, and install it. The Help Center's [install guide](https://support.claude.com/en/articles/18516354-install-an-artifact-as-an-app) has the details.

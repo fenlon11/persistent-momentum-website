@@ -1,0 +1,83 @@
+---
+title: >-
+  How to keep your business data out of AI model training: the settings to check
+  in the tools your team uses
+description: >-
+  A practical checklist for keeping business data out of AI training, using
+  Google's new Search history opt-out and connected-app settings as examples.
+type: guide
+publishedAt: '2026-12-01'
+updatedAt: '2026-12-01'
+author: elle-evate
+status: published
+tags:
+  - ai-privacy
+  - google
+  - google-search
+  - anthropic
+  - data-controls
+sources:
+  - title: Opt out of AI training for Google Search history
+    url: >-
+      https://blog.google/products-and-platforms/products/search/search-services-history-controls/
+    publisher: Google
+  - title: Tailored Google Search with Personal Intelligence apps
+    url: >-
+      https://blog.google/products-and-platforms/products/search/google-search-personal-intelligence-apps/
+    publisher: Google
+  - title: Release v2.14.0 - anthropics/anthropic-sdk-python
+    url: 'https://github.com/anthropics/anthropic-sdk-python/releases/tag/v2.14.0'
+    publisher: Anthropic
+---
+On November 30, 2026, Google started rolling out a setting that lets you keep your Search Services History on while opting out of having your future activity in Google Search, Maps and Shopping used to train generative AI models. A week earlier, Google began letting people connect Wallet to AI Mode in Search, with Drive and the Gemini app to follow. If your team uses AI tools for work, these two changes point to the two settings you need to know about: one controls whether your activity is used for training, and the other controls what the AI can read.
+
+## Training and access are two different questions
+
+When people worry about AI using their data, they often mix up two separate things.
+
+- **Training:** whether your activity is used to build or improve future AI models.
+- **Access:** what an AI tool can read right now to answer you, like your documents, email or spending.
+
+Google's two November announcements line up with this split. One post covers a training control. The other covers which apps you connect to AI Mode. Each has its own settings page, so check them separately. Switching one off doesn't tell you anything about the other.
+
+## The Google settings to check
+
+**1. Search Services History: the training control.** According to [Google's November 30 post](https://blog.google/products-and-platforms/products/search/search-services-history-controls/), the new setting lets you keep Search Services History on and opt out of having future activity in Search services, including Google Search, Maps and Shopping, used to train generative AI models. You manage it from your Search Services History page. Two details matter:
+
+- Google says the setting is rolling out globally over the coming months, so some of your team may not have it yet.
+- The post talks about future activity, so turn it on as soon as it shows up.
+
+**2. Search Personalization, Connected Apps: the access control.** In a [November 23 post](https://blog.google/products-and-platforms/products/search/google-search-personal-intelligence-apps/), Robby Stein, VP of Product for Google Search, said people can opt in to connect Google Wallet to Personal Intelligence in AI Mode, with Drive and the Gemini app following in the coming weeks. These join Gmail, Calendar and Photos, which could already be connected. To review them, open Search Personalization, select Connected Apps, and see which apps are switched on.
+
+What Google says about these connections:
+
+- Connecting is opt-in. "You choose if and when you opt in, and you can turn those connections on or off at any time," Google wrote.
+- If you connect Wallet, Google says AI Mode can only read information from your accounts. It can't move, manage or invest money.
+- With Drive connected, Google says Search can draw on context across your docs, sheets and PDFs.
+- Google says you'll soon be able to see the context AI Mode used through a "Personalization" icon below any tailored response.
+- AI Overviews and AI Mode will also give answers based on your recent searches. Google says you can adjust or turn off personalization at any time in Search Settings.
+
+## A checklist that works for any AI tool
+
+The settings will look different in every product and will keep changing. These steps stay the same.
+
+1. **List every AI tool your team touches.** Include personal accounts people use for work. Those are usually the gap.
+2. **Find the training setting.** Look for words like "model training" or "improve our models" in privacy or data settings. Write down what it's set to and the date you checked.
+3. **Find the connections.** Look for connected apps, integrations or anything that lets the AI read your files, email, calendar or finances. Switch off anything that doesn't have a clear job.
+4. **Work out who controls the setting.** Some settings belong to each user. Others belong to an admin or to the company's cloud account. Google's posts describe settings for your own account and don't say how they apply to work accounts an admin manages, so check with whoever runs your accounts.
+5. **Ask your developers about the API side.** If you build on AI models through an API (the connection your software uses to call a model directly), the data controls may sit in your cloud or developer settings, not in the app. For example, [Anthropic's Python SDK release v2.14.0](https://github.com/anthropics/anthropic-sdk-python/releases/tag/v2.14.0) lists new support for "Google-managed data controls" for Google Cloud projects and for user profiles, plus compliance review cases, notices and items. The release notes don't explain what those controls do, so ask your developer or vendor what's switched on for your projects.
+6. **Check again on a schedule.** New controls roll out slowly. Google's training opt-out is arriving over months, and the Drive and Gemini app connections over weeks. Put a quarterly reminder on the calendar.
+
+## What it means for your business
+
+The risk usually isn't one big decision. It's a lot of small ones made by individual staff in their own accounts. Someone connects Drive because the feature looks helpful, and now client files feed their search answers. Nobody wrote down that it happened.
+
+Here's an example. Say you run a six-person bookkeeping firm. Your office manager uses one Google account for both personal searches and the shared Drive folder where client tax documents live. Google's own example for connecting Drive is a personalized plan for tax season, which is exactly the sort of thing your office manager might try. Before that happens, decide three things:
+
+- **Is connecting work files to AI search allowed?** If yes, only from a work account, never a mixed personal one. If no, say so in writing.
+- **Who turns on the training opt-out, and when?** Since it's rolling out over months, give one person the job of checking each account until the setting shows up, then turning it on.
+- **Where is this recorded?** A one-page list of tools, settings and the date checked is enough. If a client ever asks how you handle their data, you'll have the answer.
+
+One more thing to watch: opting out of training and turning off connections are separate jobs. Someone who opts out of training may still have Drive connected. Someone who disconnects Drive may still have their search activity used for training. Check both every time you review a tool.
+
+If you do nothing else this month, open Search Personalization and Connected Apps on the Google accounts your team uses for work, and look at the Search Services History page to see whether the new training control has reached you yet.

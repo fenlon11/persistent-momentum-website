@@ -1,0 +1,66 @@
+---
+title: >-
+  Claude projects enter beta on Team and Enterprise plans, with usage data for
+  admins
+description: >-
+  Anthropic's new Claude projects are in beta on Team and Enterprise plans, and
+  Enterprise admins can pull daily project usage through the Analytics API.
+type: news
+publishedAt: '2026-12-01'
+updatedAt: '2026-12-01'
+author: elle-evate
+status: published
+tags:
+  - anthropic
+  - claude
+  - claude-projects
+  - enterprise-ai
+  - analytics
+statusLabel: rolling-out
+sources:
+  - title: Claude projects now in beta on Team and Enterprise plans
+    url: >-
+      https://claude.com/resources/articles/claude-projects-beta-on-team-and-enterprise
+    publisher: Anthropic
+  - title: Claude Platform release notes
+    url: 'https://platform.claude.com/docs/en/release-notes/overview'
+    publisher: Anthropic
+---
+Anthropic is bringing its redesigned Claude projects to Team and Enterprise plans as a beta, [per its November 30 announcement](https://claude.com/resources/articles/claude-projects-beta-on-team-and-enterprise). A project used to be a folder of separate chats. Now it's one conversation that splits your requests into parallel threads and carries decisions forward. If your company pays for Claude, an Owner has a decision to make soon, because projects start turning on by default for eligible Team organizations on December 9.
+
+## What changed
+
+Until now, Claude projects were folders that grouped chats with files and instructions, and you started each chat yourself. In the new version, each project has a main chat called the **coordinator**. You describe the work there, and Claude creates **threads** (separate strands of work) for each piece and runs them in parallel.
+
+Here's what else changes, according to Anthropic:
+
+- Every new thread starts with the project's instructions. Cloud threads also use the project's memory, so they already know what you've decided and keep working after you close your laptop.
+- Projects work on the web and in the desktop and mobile apps, so you can steer a thread from your phone.
+- Each new project opens from both the Chat and Code tabs and **isn't shared with other members**.
+- Existing projects are now called classic projects. They keep working as they do today, and members can still create them.
+
+Upgrading a classic project is optional, and only the member who created it can do it. Shared projects and some others can't be upgraded, and organizations with custom data retention can't upgrade at launch. An upgrade archives the original, which you can restore later, but work done in the new project doesn't move back to it.
+
+## Who controls it, and what it costs
+
+Owners turn projects on under Organization settings, then Projects. On Team, eligible organizations get projects by default from December 9 unless an Owner selects Keep disabled. On Enterprise, projects stay off until an Owner turns them on.
+
+Some organizations can't use projects at all. That includes those with the HIPAA-ready configuration, zero data retention (including Claude Code), customer-managed encryption keys, some custom data retention settings, or access through a third-party provider such as Amazon Bedrock.
+
+Prices don't change on either plan. Anthropic does say, though: "A project uses plan limits faster than a single chat does." Usage is billed by where the project was created: as Cowork from the Chat tab, or as Claude Code from the Code tab. On Enterprise, the member who created a project can add project tags (in beta), which work like cost codes, with some limits.
+
+## The admin side: usage and compliance data
+
+The [Claude Platform release notes](https://platform.claude.com/docs/en/release-notes/overview) for November 30 add two things for Enterprise admins. The Claude Enterprise Analytics API (a way for your own software or reports to pull usage numbers) now reports daily usage of new projects at a dedicated projects endpoint. The older endpoint for classic projects reports classic projects only, so you'll need both to see the full picture.
+
+The Compliance API, which organizations use for audit and record-keeping, now covers new projects too. It includes a filter that returns the work sessions for the specific projects you name.
+
+## What it means for your business
+
+On a Team plan, the first job is the December 9 default. Decide on purpose whether projects turn on, and don't let it happen just because nobody looked. Two details matter. New projects aren't shared with other members, so any shared team workspace you run today stays a classic project, and shared projects can't be upgraded. Projects also use plan limits faster than a single chat, so a few heavy users could hit limits sooner than you expect.
+
+Here's a practical way to test it. Pick one person and one repeating job, such as the support ticket review Anthropic uses as an example: upload a ticket export, ask for the most common problems, and let later threads build on that write-up. After two weeks, ask whether it saved time compared with doing the same work in separate chats, and whether that person ran into limits.
+
+On Enterprise, nothing changes until an Owner acts, which gives you time to plan. Before turning projects on, agree on a tagging scheme, such as one tag per client or department, so spend can be traced from day one. Then have whoever runs your reporting pull from the new projects endpoint alongside the classic one. That tells you whether people actually use projects or the feature just sits in the sidebar.
+
+If your organization uses zero data retention, customer-managed keys or the HIPAA-ready setup, or reaches Claude through Amazon Bedrock, projects aren't available to you yet. Watch for that list to change before you plan around this feature.

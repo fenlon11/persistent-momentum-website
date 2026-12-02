@@ -5,7 +5,7 @@
 # The schedule may also include late-week (Fri–Sun) runs: those only fact-check and merge this week's
 # PR and never open or redraft one, since a late draft cannot finish its stages inside the week
 # (fenlon11/pmOS#3258).
-# launchd runs this file straight from origin/$PM_NEWS_REF (see com.pmos.pm-news-drafts.plist), so the
+# launchd runs this file straight from origin/$PM_NEWS_REF (see ~/pmOS/infra/launchd/com.pmos.pm-news-drafts.plist), so the
 # code is always the merged version and the repo's main checkout is never touched.
 #
 # Steps: IndexNow ping for last week's merged articles -> scripts/seo/gsc-report.mjs (read-only Search
@@ -23,7 +23,7 @@
 # Runs in a throwaway worktree. State (seen.json, items, IndexNow baseline, gsc-report-*.json) lives in $PM_NEWS_STATE.
 # Exits non-zero when the collector loses 3+ tier-1 sources or no draft passes.
 #
-# Install:  cp scripts/news/com.pmos.pm-news-drafts.plist ~/Library/LaunchAgents/
+# Install:  cp ~/pmOS/infra/launchd/com.pmos.pm-news-drafts.plist ~/Library/LaunchAgents/
 #           launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.pmos.pm-news-drafts.plist
 # Run now:  launchctl kickstart gui/$(id -u)/com.pmos.pm-news-drafts
 set -euo pipefail

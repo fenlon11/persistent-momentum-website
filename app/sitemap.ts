@@ -25,6 +25,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...articles.map((a) => entry(a.href, a.updatedAt)),
     ...getAuthors().map((a) => entry(a.href, newest(articles.filter((x) => x.author === a.slug)))),
     ...getTags().map((t) => entry(`/tags/${t}`, newest(articles.filter((x) => x.tags.includes(t))))),
-    ...['/newsletter', '/about', '/consulting', '/editorial-policy', '/corrections', '/contact', '/careers', '/privacy', '/terms'].map((p) => entry(p)),
+    ...['/newsletter', '/about', '/consulting', '/self-audit', '/editorial-policy', '/corrections', '/contact', '/careers', '/privacy', '/terms'].map((p) => entry(p)),
   ];
 }

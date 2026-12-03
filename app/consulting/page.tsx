@@ -9,7 +9,7 @@ import { pageMetadata } from '@/lib/seo/metadata';
 export const metadata: Metadata = pageMetadata('/consulting', {
   title: 'Consulting — Persistent Momentum',
   description:
-    'Business and AI systems consulting for owners and operators of small and mid-size businesses: CRM, sales and operations workflows, reporting, AI assistants and agents.',
+    'Your follow-up, pipeline and reporting, running without you chasing them. Systems and AI consulting for small and mid-size business owners.',
 });
 
 const practices = [
@@ -66,11 +66,11 @@ export default function ConsultingPage() {
             Consulting
           </p>
           <h1 className="text-4xl md:text-5xl font-bold mb-5 leading-[1.1]" style={headingStyle}>
-            Business and AI systems consulting.
+            Your follow-up, pipeline and reporting, running without you chasing them.
           </h1>
           <p className="text-lg leading-relaxed" style={mutedStyle}>
             For owners and operators of small and mid-size businesses. We set up the systems your team
-            runs on and put AI to work where it saves real time.
+            runs on and put AI to work on them, so the routine work gets done without you watching it.
           </p>
         </div>
       </section>

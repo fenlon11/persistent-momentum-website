@@ -266,13 +266,20 @@ test('rate limit exceeded: 429 with no side effects', async () => {
   assert.equal(h.saved.length + h.calls.length + h.notified.length, 0);
 });
 
-// Rendered-text rule: no pricing anywhere on /consulting.
+// Rendered-text rules: no pricing anywhere on /consulting, and the hero leads with the outcome.
 const html = path.resolve(import.meta.dirname, '../.next/server/app/consulting.html');
 
 test('/consulting renders both practice areas and no pricing terms', () => {
   assert.ok(fs.existsSync(html), `no ${html}: run \`npm run build\` before \`npm test\``);
-  const text = fs
-    .readFileSync(html, 'utf8')
+  const raw = fs.readFileSync(html, 'utf8');
+  // The hero leads with the owner's outcome (fenlon11/pmOS#3368): the first <h1> names follow-up,
+  // pipeline and reporting, and comes before the practice cards.
+  const h1 = raw.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  assert.ok(h1, 'no <h1> on /consulting');
+  const h1Text = h1[1].replace(/<[^>]+>/g, ' ');
+  for (const word of [/follow-up/i, /pipeline/i, /reporting/i]) assert.match(h1Text, word);
+  assert.ok(h1.index! < raw.indexOf('Business systems'), '<h1> must come before "Business systems"');
+  const text = raw
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')

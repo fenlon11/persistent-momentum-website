@@ -147,3 +147,34 @@ test('exactly one IndexNow key file, named after the key it holds', () => {
   assert.equal(keyFiles.length, 1);
   assert.equal(fs.readFileSync(path.join(root, 'public', keyFiles[0]), 'utf8'), keyFiles[0].replace('.txt', ''));
 });
+
+// fenlon11/pmOS#3497: every article and /newsletter links the self-audit exactly once, and the link
+// block carries no forbidden brand term (site CLAUDE.md § Brand rules) and no price or pricing term
+// (the list lib/consulting.test.ts checks).
+test('every article page and newsletter.html links /self-audit exactly once, with clean copy', { skip: !built }, () => {
+  const pages = [
+    ...html.filter((f) => /\/(news|guides)\/[^/]+\.html$/.test(f) && !/\/page\//.test(f)),
+    path.join(appOut, 'newsletter.html'),
+  ];
+  assert.ok(pages.length > 1, 'no article pages in the build');
+  const forbidden = [
+    /\bplatform\b/i, /AI-powered/i, /synergy/i, /journey/i, /transformation/i, /ecosystem/i, /holistic/i,
+    /end-to-end/i, /\bunlock/i, /next-generation/i, /revolutionary/i, /\bempower/i, /\benable/i,
+    /\baccelerate/i, /solutions/i, /leverage/i,
+  ];
+  const pricing = [/\$/, /\bprice/i, /\bpricing\b/i, /per hour/i, /starting at/i];
+  const wrong = pages.flatMap((f) => {
+    const page = fs.readFileSync(f, 'utf8');
+    const rel = path.relative(root, f);
+    const n = page.match(/href="\/self-audit"/g)?.length ?? 0;
+    if (n !== 1) return [`${rel}: ${n} links to /self-audit`];
+    const block = /<aside aria-labelledby="self-audit-link"[\s\S]*?<\/aside>/.exec(page)?.[0];
+    if (!block) return [`${rel}: no self-audit link block`];
+    const text = decode(block.replace(/<[^>]+>/g, ' '));
+    if (!/Where Your Week Goes/.test(text)) return [`${rel}: block lacks its title`];
+    return [...forbidden, ...pricing, /Rabbit Golf/i, /Persistent Workforce/i]
+      .filter((term) => term.test(text))
+      .map((term) => `${rel}: block matches ${term}`);
+  });
+  assert.deepEqual(wrong, []);
+});

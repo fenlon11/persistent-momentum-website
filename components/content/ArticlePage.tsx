@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Footer from '@/components/Footer';
 import JsonLd from '@/components/JsonLd';
 import NewsletterSignup from '@/components/NewsletterSignup';
+import SelfAuditLink from '@/components/SelfAuditLink';
 import { NEWSLETTER_NAME } from '@/lib/newsletter-copy';
 import { articleJsonLd, breadcrumbJsonLd } from '@/lib/seo/jsonld';
 import { getAuthor, getRelated, type Article } from '@/lib/content';
@@ -92,6 +93,8 @@ export default function ArticlePage({ article }: { article: Article }) {
               </dl>
             </section>
           )}
+
+          <SelfAuditLink />
 
           <section aria-labelledby="sources" className="mt-12 pt-8" style={{ borderTop: '1px solid var(--color-border)' }}>
             <h2 id="sources" className="text-2xl font-bold mb-5" style={heading}>

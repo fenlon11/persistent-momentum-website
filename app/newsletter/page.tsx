@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import NewsletterSignup from '@/components/NewsletterSignup';
+import SelfAuditLink from '@/components/SelfAuditLink';
 import { NEWSLETTER_NAME } from '@/lib/newsletter-copy';
 import { pageMetadata } from '@/lib/seo/metadata';
 
@@ -66,6 +67,7 @@ export default function NewsletterPage() {
               </li>
             ))}
           </ul>
+          <SelfAuditLink />
           <p className="mt-8 text-base" style={{ color: 'var(--color-text-dark-muted)' }}>
             Who writes it and how every item is checked:{' '}
             <Link href="/about" className="underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>

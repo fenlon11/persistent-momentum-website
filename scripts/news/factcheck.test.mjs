@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { frontmatterSchema } from '../../lib/content/schema.ts';
 import { BUSINESS_HEADING, buildArticle } from './draft.mjs';
-import { MARKER, REDRAFT_MARKER, applyFixes, cli, commentBody, decisionTitle, factcheckPr, fileDecision, mondayOf, namesPr, reviewArticle, setReviewer } from './factcheck.mjs';
+import { MARKER, REDRAFT_MARKER, applyFixes, cli, commentBody, decisionContext, decisionTitle, factcheckPr, fileDecision, mondayOf, namesPr, reviewArticle, setReviewer } from './factcheck.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEEK = '2026-10-26';
@@ -225,6 +225,25 @@ test('the decision row is filed once per PR: a pending row naming PR #<n> files 
   assert.deepEqual(ctx.map((l) => l.split(':')[0]), ['What', 'Why now', 'Risk', 'If no']);
   assert.equal(namesPr('… PR #7.', 7), true);
   assert.equal(namesPr('… PR #71', 7), false);
+});
+
+test('decisionContext carries no article text, only the PR, URL, week and count (fenlon11/pmOS#3442)', () => {
+  const kept = [
+    { title: 'Muse launches in the UK and handles chasing refunds and renewing insurance' },
+    { title: 'A new coding agent opens a free trial for teams' },
+    { title: 'Cloud billing changes for small firms' },
+    { title: 'The assistant moves to a paid plan' },
+    { title: 'Chipmaker raises $40 billion' },
+  ];
+  const ctx = decisionContext({ pr: 73, url: 'https://github.com/fenlon11/persistent-momentum-website/pull/73', week: '2026-12-01', kept });
+  for (const s of ['renewing insurance', 'free trial', 'billing', 'paid plan', '$40 billion', ...kept.map((k) => k.title)]) {
+    assert.equal(ctx.includes(s), false, `context must not contain ${JSON.stringify(s)}`);
+  }
+  for (const s of ['PR #73', 'https://github.com/fenlon11/persistent-momentum-website/pull/73', '2026-12-01', '5 fact-checked']) {
+    assert.equal(ctx.includes(s), true, `context must name ${JSON.stringify(s)}`);
+  }
+  assert.doesNotMatch(ctx, /pm-news-sources|pm-newsletter-weekly/);
+  assert.deepEqual(ctx.trim().split('\n').map((l) => l.split(':')[0]), ['What', 'Why now', 'Risk', 'If no']);
 });
 
 test('no code path can merge: the module never names a merge subcommand', () => {

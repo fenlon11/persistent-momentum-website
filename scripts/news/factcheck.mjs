@@ -267,12 +267,14 @@ export function decisionTitle(pr, week, k) {
   return `Merge PM AI-news PR #${pr} (week of ${week}, fact-checked: ${k} articles). Recommended: merge`;
 }
 
+// No article text in the row (fenlon11/pmOS#3442): decision-classify.mjs matches its closed-set rules over the
+// context, and third-party news titles ("renewing insurance", "free trial") classed the row money. The PR lists them.
 export function decisionContext({ pr, url, week, kept }) {
   return [
-    `What: PR #${pr} (${url}) publishes ${kept.length} fact-checked AI-news article(s) for the week of ${week} to persistentmomentum.com: ${kept.map((r) => r.title).join('; ')}.`,
-    "Why now: Wednesday's Momentum Update (pm-news-sources 08:05, pm-newsletter-weekly 08:50) reads only articles already merged to the site's main.",
+    `What: PR #${pr} (${url}) publishes ${kept.length} fact-checked AI-news article(s) for the week of ${week} to persistentmomentum.com; the titles are listed in the PR.`,
+    'Why now: the articles go live, are re-dated to their go-live day and are pinged to IndexNow only once the PR merges (merge-approved.mjs).',
     'Risk: merging publishes to persistentmomentum.com; a bad article is reverted by a revert PR.',
-    "If no: the week's issue goes out without site links and the PR stays open.",
+    "If no: the week's articles stay off the site and the PR stays open.",
     '',
   ].join('\n');
 }

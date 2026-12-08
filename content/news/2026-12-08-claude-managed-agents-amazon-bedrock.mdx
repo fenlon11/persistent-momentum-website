@@ -1,0 +1,73 @@
+---
+title: >-
+  Claude Managed Agents arrive on Amazon Bedrock in public preview, run and
+  billed by AWS
+description: >-
+  Anthropic's Claude Managed Agents is in public preview on Amazon Bedrock, with
+  AWS running the service and billing usage through your AWS account.
+type: news
+publishedAt: '2026-12-08'
+updatedAt: '2026-12-08'
+author: elle-evate
+status: published
+tags:
+  - anthropic
+  - claude-managed-agents
+  - amazon-bedrock
+  - aws
+  - ai-agents
+statusLabel: available
+sources:
+  - title: Claude Managed Agents for Amazon Bedrock
+    url: >-
+      https://claude.com/resources/articles/claude-managed-agents-for-amazon-bedrock
+    publisher: Anthropic
+  - title: New ways to build with Claude on AWS
+    url: 'https://claude.com/resources/articles/new-ways-to-build-with-claude-on-aws'
+    publisher: Anthropic
+  - title: Claude Platform release notes
+    url: 'https://platform.claude.com/docs/en/release-notes/overview'
+    publisher: Anthropic
+---
+Anthropic's Claude Managed Agents is now in public preview on Amazon Bedrock. AWS runs the service and bills your usage, and access is controlled by AWS IAM (the AWS system for deciding who can do what). If your company already runs on AWS, you can build long-running Claude agents through the same account, bills and security reviews you use today.
+
+## What shipped
+
+Anthropic's [release notes](https://platform.claude.com/docs/en/release-notes/overview) list the launch on December 1, 2026, and Anthropic announced it on December 2 during AWS re:Invent. Claude Managed Agents is a set of APIs for building and running agents, which are AI systems that carry out multi-step tasks on their own. It comes with the harness, meaning the code that runs the agent's loop of tool calls, context handling and retries. Anthropic says the harness is tuned to how Claude behaves.
+
+Anthropic says the Bedrock version is built for agents that [work for hours at a time](https://claude.com/resources/articles/new-ways-to-build-with-claude-on-aws). AWS handles both the environment the agent runs in and the saving of its progress, two things teams would otherwise build themselves.
+
+## Where your data and tools live
+
+According to [Anthropic's announcement](https://claude.com/resources/articles/claude-managed-agents-for-amazon-bedrock):
+
+- Prompts, outputs, agent memory and session history stay within AWS.
+- The tools your agents use run in AgentCore Runtime sandboxes in your own AWS account, with one container per session.
+- Agents can read files from your Amazon S3 bucket. They reach MCP tools (a standard way to connect AI to other software) and internal systems through AgentCore Gateway, which holds credentials and applies the IAM roles you set.
+- Encryption at rest, IAM policies and CloudTrail (AWS's activity log) are included.
+
+## What it costs
+
+Anthropic says there is no additional charge for Claude Managed Agents itself. You pay existing Amazon Bedrock pricing for Claude model usage, including your agents' usage, plus existing pricing for the AWS resources your agents use. All of it is billed through your AWS account.
+
+## Who has tried it
+
+Anthropic names Above Security, Ripple, Nomura Research Institute and KnowBe4 as early access customers. Above Security's CPTO, Amir Boldo, says the company moved one of its agents over in a few days and matched its accuracy at 41% lower model cost. Ripple's Zach Taylor said: "With Claude Managed Agents for Amazon Bedrock, we were able to move from initial testing to running scheduled release and post-deployment review agents in a matter of days."
+
+## Two AWS routes, not one
+
+AWS customers now have two ways to run Managed Agents. On **Bedrock**, AWS operates the service and processes the data. Anthropic says this suits companies that need AWS as their data processor or want inference kept in a supported geography. On **Claude Platform on AWS**, Anthropic operates the service and processes the data, while billing still runs through your AWS account and counts toward your AWS commitments. Anthropic says new features typically arrive there the day they launch.
+
+## What it means for your business
+
+The main change here is about buying, not technology. If your security team has already approved Bedrock, an agent project can go through a review process they know, rather than a new vendor review from scratch.
+
+Here is a concrete case. Say you run a 200-person financial services firm on AWS, and audit prep eats two weeks every quarter. A developer could build an agent that gathers evidence from your S3 files, tests controls and drafts a list of fixes. Anthropic gives this as an example use. Every session would leave a CloudTrail record, and staff would review the output before anything is filed.
+
+Before you commit, check three things:
+
+- **It is a preview.** Run a pilot on work that isn't critical first.
+- **Safeguard gaps.** Anthropic says its Enterprise Frontier Safeguards, a misuse-detection layer, does not currently cover Managed Agents sessions.
+- **Total cost.** "No additional charge" covers the agent service only. Long-running agents still use model tokens and AWS compute, so set budget alerts before a pilot.
+
+This is a developer product, so you need someone technical to build on it. To start, Anthropic points you to your AWS or Anthropic account team.

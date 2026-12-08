@@ -1,0 +1,94 @@
+---
+title: >-
+  Post-quantum cryptography: what a small business needs to know and what to ask
+  its software vendors
+description: >-
+  What the OpenAI and Anthropic cryptography findings mean for small businesses,
+  and the post-quantum questions to ask your software vendors.
+type: guide
+publishedAt: '2026-12-08'
+updatedAt: '2026-12-08'
+author: elle-evate
+status: published
+tags:
+  - post-quantum-cryptography
+  - cybersecurity
+  - openai
+  - anthropic
+  - hugging-face
+sources:
+  - title: >-
+      Joint statement from OpenAI and Anthropic on recent advances in
+      cryptography
+    url: 'https://openai.com/index/joint-statement-recent-advances-cryptography/'
+    publisher: OpenAI
+  - title: Joint statement on transition to post-quantum cryptography
+    url: 'https://openai.com/index/joint-statement-post-quantum-cryptography/'
+    publisher: OpenAI
+  - title: Joint statement on transition to post-quantum cryptography
+    url: 'https://www.anthropic.com/news/joint-statement-post-quantum-cryptography'
+    publisher: Anthropic
+  - title: Post-quantum SSH on the Hub
+    url: 'https://huggingface.co/blog/ssh-post-quantum'
+    publisher: Hugging Face
+---
+In December 2026, OpenAI and Anthropic said their researchers had found weaknesses in some of the cryptography that protects the internet. Days earlier, nine large tech companies, including Amazon, Apple, Google and Microsoft, publicly backed a US government call to move to NIST's post-quantum standards as soon as possible. The labs say this is not an immediate threat to the public, but the encryption under your software is going to change, and most of that work will happen at your vendors. This guide explains what happened, what you can safely skip, and what to ask the companies whose software you depend on.
+
+## What happened
+
+In a [joint statement dated December 5, 2026](https://openai.com/index/joint-statement-recent-advances-cryptography/), OpenAI and Anthropic said researchers at each company separately found the weaknesses while testing unreleased models. According to the two companies:
+
+- The weaknesses are in the underlying mathematics and have always existed.
+- They do not affect NIST's post-quantum standards and are not an immediate threat to the public.
+- Both companies reported the findings to the US government, which referred to them in its December 2 announcement.
+- They have restricted access to the findings and are not publishing their methods or exact discovery timelines.
+- They are adding safeguards so their models can't be used to help develop new attacks on widely used cryptography.
+
+Both companies are also speeding up their own move to post-quantum cryptography. They have pulled it forward from several years out to the first half of 2027, and their critical systems will finish earlier.
+
+On December 2, Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle issued a [shorter joint statement](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography). In it they back the US government's guidance urging organizations to move to the National Institute of Standards and Technology (NIST) post-quantum cryptography standards and to speed that move up as much as possible. The companies say they are working to help organizations and governments make the change across the internet.
+
+## Post-quantum cryptography in plain English
+
+Cryptography is the math that keeps data private while it travels and proves who is on the other end of a connection. Your logins, payments and file transfers all rely on it.
+
+Post-quantum cryptography (PQC) is a newer set of algorithms that NIST has standardized. Hugging Face [explains the original reason for it](https://huggingface.co/blog/ssh-post-quantum): a large enough quantum computer could one day break the elliptic-curve math that many connections use today. Traffic recorded now could then be decrypted later, which is known as "store now, decrypt later". Hugging Face says most estimates put such a computer in the 2030s.
+
+The December findings give a second, nearer reason to move. OpenAI and Anthropic say the new standards "rely on different math principles that do not share the same weaknesses."
+
+## What a real migration looks like
+
+Hugging Face, the AI model-sharing platform, gives a useful picture of what this looks like in practice. It is moving SSH (the secure connection developers use to push code and reach servers) to post-quantum methods:
+
+- Since December 3, 2026, its servers have offered a **hybrid** key exchange. It combines ML-KEM-768, a NIST post-quantum standard (FIPS 203), with X25519, an existing method. Hugging Face says the connection stays secure as long as either one holds, so it is never weaker than what people use today.
+- On December 9, 2026 at 09:00 UTC, it is rotating its server keys, and the new set includes post-quantum keys.
+- At the same time, it is dropping older methods: DSA keys and RSA signatures that use SHA-1 are no longer accepted.
+- HTTPS access and access tokens are not affected. Using a post-quantum personal key is optional.
+
+The pattern is worth knowing because you will probably see it again. New methods arrive alongside the old ones, older methods get switched off, and anyone running outdated software gets a warning or an error.
+
+## What it means for your business
+
+You will almost certainly not rewrite any cryptography yourself. Your cloud apps, payment processor, file-sharing service, password manager and hosting provider will do that work. Your job is to know who those vendors are, ask where they stand, and keep your own devices and software current so nothing breaks when old methods are switched off.
+
+Take a 12-person design studio as an example. It uses a cloud accounting app, a file-sharing service, a password manager, a website host and a contract developer who pushes code to the studio's repositories over SSH. A sensible plan for that studio:
+
+1. **List the vendors that hold or move sensitive data.** Start with money, client files and logins.
+2. **Send each one the same short set of questions** (below) and keep the answers in one document.
+3. **Ask the developer to check their tools.** Per Hugging Face, OpenSSH 10.0 and later use the hybrid post-quantum key exchange by default, and 10.1 and later warn when a connection does not use it. Anyone still on an old DSA key will be locked out of services that drop it.
+4. **Schedule a review in six months.** OpenAI and Anthropic are aiming for the first half of 2027 for their own systems, which is a reasonable benchmark to compare your vendors against.
+
+### Questions to ask your software vendors
+
+- Do you support the NIST post-quantum standards today? Which parts of your service use them?
+- Do connections to your service use a hybrid post-quantum key exchange? If not, when will they?
+- What is your timeline for finishing the move, and which systems go first?
+- Will any older methods, devices or app versions stop working? How much notice will we get?
+- Do we need to do anything on our side, such as updating software, replacing keys or reconfiguring integrations?
+- Who do we contact if something breaks during the change?
+
+If a vendor can't answer these, that tells you something too. One that holds your financial or client data and has no plan is worth flagging when the contract comes up for renewal.
+
+## What you can safely skip
+
+The labs say the findings are not an immediate threat to the public, so there is no reason to panic or change providers overnight. You also don't need to buy new security products just because they are labelled "quantum-safe". For most small businesses, the work is asking good questions, keeping software updated and watching for vendor notices about keys or settings changing. Read those notices when they arrive, because the next "remote host identification has changed" warning may be a planned change rather than an attack. Hugging Face's advice is to check the official fingerprints the vendor publishes before you connect.

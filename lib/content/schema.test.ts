@@ -62,3 +62,25 @@ test('drafts are hidden in production only', () => {
   assert.equal(isVisible({ status: 'published' }, 'production'), true);
   assert.equal(isVisible({ status: 'draft' }, 'development'), true);
 });
+
+// PM's own weekly-publishing case study (fenlon11/pmOS#3510): PM's story only, one CTA to /consulting.
+test('case study guide: valid, human-reviewed, one /consulting link, no must-not-appear term', () => {
+  const raw = fs.readFileSync(
+    new URL('../../content/guides/how-persistent-momentum-publishes-ai-news-weekly.mdx', import.meta.url),
+    'utf8',
+  );
+  const { data, content } = matter(raw);
+  const fm = frontmatterSchema.parse(data);
+  assert.equal(fm.type, 'guide');
+  assert.equal(fm.reviewedBy, 'pm-editor');
+  assert.equal(content.match(/\]\(\/consulting\)|href="\/consulting"/g)?.length ?? 0, 1);
+  const banned = [
+    'persistent workforce', 'rabbit golf', 'hubspot', 'pmos', 'launchagent', 'github', 'fenlon11',
+    '$', 'price', 'pricing',
+    'platform', 'ai-powered', 'synergy', 'journey', 'transformation', 'ecosystem', 'holistic',
+    'end-to-end', 'unlock', 'next-generation', 'revolutionary', 'empower', 'enable', 'accelerate',
+    'solutions', 'leverage',
+  ];
+  const text = raw.toLowerCase();
+  assert.deepEqual(banned.filter((t) => text.includes(t)), []);
+});

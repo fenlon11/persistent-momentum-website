@@ -73,7 +73,7 @@ test('case study guide: valid, human-reviewed, one /consulting link, no must-not
   const fm = frontmatterSchema.parse(data);
   assert.equal(fm.type, 'guide');
   assert.equal(fm.reviewedBy, 'pm-editor');
-  assert.equal(content.match(/\]\(\/consulting\)|href="\/consulting"/g)?.length ?? 0, 1);
+  assert.equal(content.match(/\]\(\/consulting(\?from=case-study)?\)|href="\/consulting(\?from=case-study)?"/g)?.length ?? 0, 1);
   const banned = [
     'persistent workforce', 'rabbit golf', 'hubspot', 'pmos', 'launchagent', 'github', 'fenlon11',
     '$', 'price', 'pricing',

@@ -6,10 +6,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { COMPANY_SIZES, INTRO_CALL_URL, NEEDS, SUCCESS_MESSAGE, inquirySchema } from '@/lib/consulting';
+import { previousPath } from '@/components/PreviousPath';
 
 // Consulting inquiry form (fenlon11/pmOS#683). Posts to /api/consulting, which validates with the
 // same schema.
-const formSchema = inquirySchema.omit({ pageUri: true, pageName: true });
+const formSchema = inquirySchema.omit({ pageUri: true, pageName: true, from: true, referrer: true });
 type FormInput = z.input<typeof formSchema>;
 type FormOutput = z.output<typeof formSchema>;
 
@@ -47,11 +48,16 @@ export default function ConsultingForm() {
 
   const onSubmit = async (data: FormOutput) => {
     setStatus({ type: null, message: '' });
+    // Origin hints for the saved referrer (fenlon11/pmOS#3655): the link's ?from=, else the page before
+    // this one (in-app navigation leaves document.referrer at the landing page's referrer).
+    const before = previousPath();
+    const from = new URLSearchParams(window.location.search).get('from') ?? undefined;
+    const referrer = before ? window.location.origin + before : document.referrer || undefined;
     try {
       const response = await fetch('/api/consulting', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, pageUri: window.location.href, pageName: document.title }),
+        body: JSON.stringify({ ...data, pageUri: window.location.href, pageName: document.title, from, referrer }),
       });
       // Parse only our own JSON errors: a proxy 502 or a crash page is HTML, and gets the fallback.
       const isJson = response.headers.get('content-type')?.includes('application/json') ?? false;

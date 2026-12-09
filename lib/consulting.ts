@@ -17,6 +17,34 @@ export const CONSENT_TO_PROCESS_TEXT =
 // HubSpot's default `numemployees` stored values (read 2026-10-10). Sent exactly as HubSpot stores them.
 export const COMPANY_SIZES = ['1-5', '5-25', '25-50', '50-100', '100-500', '500-1000', '1000+'] as const;
 
+// Where a visitor came from before /consulting (fenlon11/pmOS#3655). Saved in contact_submissions.referrer;
+// `source` stays 'consulting' because the acquisition ingest counts inquiries by it.
+export const REFERRERS = ['self-audit', 'article', 'newsletter', 'case-study', 'home', 'other-page', 'external', 'direct'] as const;
+export type Referrer = (typeof REFERRERS)[number];
+
+const isReferrer = (value: unknown): value is Referrer => REFERRERS.includes(value as Referrer);
+const siteHost = (host: string) => host.toLowerCase().replace(/^www\./, '');
+
+// A valid `from` wins; else a same-site referrer path is mapped; another origin is `external` (never
+// stored itself); nothing is `direct`. An unknown `from` is ignored.
+export function resolveReferrer({ from, referrer, siteOrigin }: { from?: string; referrer?: string; siteOrigin: string }): Referrer {
+  if (isReferrer(from)) return from;
+  if (!referrer) return 'direct';
+  let url: URL;
+  try {
+    url = new URL(referrer);
+  } catch {
+    return 'direct';
+  }
+  if (siteHost(url.host) !== siteHost(new URL(siteOrigin).host)) return 'external';
+  const p = url.pathname.replace(/\/+$/, '') || '/';
+  if (p === '/') return 'home';
+  if (p === '/self-audit') return 'self-audit';
+  if (p === '/newsletter') return 'newsletter';
+  if (/^\/(news|guides)\//.test(p)) return 'article';
+  return 'other-page';
+}
+
 export const NEEDS = {
   business: 'Business systems',
   ai: 'AI systems',
@@ -47,6 +75,10 @@ export const inquirySchema = z.object({
   // http(s) only: `javascript:` and `data:` URIs are valid URLs but not pages.
   pageUri: z.url({ protocol: /^https?$/ }).max(2000).optional(),
   pageName: z.string().max(300).optional(),
+  // Origin hints for `referrer`; checked by resolveReferrer, never stored as sent.
+  // `.catch` so a bad hint drops to undefined instead of failing a real lead's submission.
+  from: z.string().max(100).optional().catch(undefined),
+  referrer: z.string().max(2000).optional().catch(undefined),
 });
 
 export type Inquiry = z.infer<typeof inquirySchema>;
@@ -60,13 +92,16 @@ export type InquiryRow = {
   company_size: string;
   need: string;
   source: 'consulting';
+  referrer: Referrer;
 };
 
 export type InquiryDeps = {
   formGuid: string | undefined;
   fetch: typeof fetch;
   save: (row: InquiryRow) => Promise<void>;
-  notify: (inquiry: Inquiry) => Promise<void>;
+  notify: (inquiry: Inquiry, referrer: Referrer) => Promise<void>;
+  // This site's origin, to tell a same-site referrer from an external one.
+  siteOrigin: string;
   // Rate limiter, consulted only for valid, non-honeypot submissions.
   allow: () => boolean;
   log?: (...args: unknown[]) => void;
@@ -125,6 +160,7 @@ export async function handleInquiry(body: unknown, hutk: string | undefined, dep
     return { status: 429, body: { error: 'Too many attempts. Please try again in a few minutes.' } };
   }
 
+  const referrer = resolveReferrer({ from: input.from, referrer: input.referrer, siteOrigin: deps.siteOrigin });
   let saved = true;
   try {
     await deps.save({
@@ -136,13 +172,14 @@ export async function handleInquiry(body: unknown, hutk: string | undefined, dep
       company_size: input.companySize,
       need: input.need,
       source: 'consulting',
+      referrer,
     });
   } catch (err) {
     saved = false;
     log('[consulting] Supabase save failed', err);
   }
 
-  const [hubspot, notified] = await Promise.allSettled([submitToHubSpot(deps, input, hutk), deps.notify(input)]);
+  const [hubspot, notified] = await Promise.allSettled([submitToHubSpot(deps, input, hutk), deps.notify(input, referrer)]);
   if (hubspot.status === 'rejected') log('[consulting] HubSpot submission failed', hubspot.reason);
   if (notified.status === 'rejected') log('[consulting] notification email failed', notified.reason);
 

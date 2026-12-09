@@ -1,0 +1,22 @@
+# Gates — fenlon11/pmOS#3655
+
+- [x] G1: The site builds (theme audit included)
+  CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=build
+  EXPECT: REPO CHECK PASS
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3655; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=9299a4b48bb03774e942a7231ec9970cae8a30b6f1bfefd2f3f6a58e7f17f324; output-bytes=118
+- [x] G2: The repo suite passes, including `resolveReferrer`, the saved `referrer`, `source` still `'consulting'`, and the unchanged HubSpot payload
+  CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=test
+  EXPECT: REPO CHECK PASS
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3655; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=395604c742f64519a23a99e87aeff6b4308ceb118c7ea677d3fe9c2d0368eba7; output-bytes=117
+- [ ] G3: (manual; verifier: loop-review) the migration is applied to the pmOS Supabase project and three local test submissions wrote `self-audit`, `direct` and `article` with `source = 'consulting'`; test rows deleted. Evidence: the SQL reads in the PR body
+  EVIDENCE: pending
+
+ABANDON: G3 the headless build lane was denied apply_migration on the pmOS Supabase project (klrr…; column absent at 2026-12-09T01:0xZ), so the three DB-backed local submissions cannot run here; the migration apply is a release step for loop-review (named verifier). Build-side evidence: Playwright captured the form's request for direct / ?from=self-audit / self-audit button / article→nav / home→nav and resolveReferrer gave direct / self-audit / self-audit / article / home
+
+## Post-merge checks
+- PM1: the column exists in prod.
+  How: `select column_name from information_schema.columns where table_name='contact_submissions' and column_name='referrer'` on the pmOS Supabase project returns `referrer`.
+  Status: pending
+- PM2: a live inquiry carries its origin.
+  How: submit one test inquiry on production from `https://persistentmomentum.com/consulting?from=self-audit` with an internal test address, then `select source, referrer from contact_submissions order by created_at desc limit 1` → `consulting | self-audit`.
+  Status: pending

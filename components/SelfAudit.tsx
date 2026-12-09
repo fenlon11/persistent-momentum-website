@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { ANSWERS, QUESTIONS, scoreAudit } from '@/lib/self-audit';
+import { ANSWERS, AUDIT_STORAGE_KEY, QUESTIONS, scoreAudit, toStoredAudit } from '@/lib/self-audit';
 
 // "Where Your Week Goes" (fenlon11/pmOS#3423). Answers live in component state only: no <form>,
-// no request, no storage. The CTA is a plain <a> so nothing prefetches when it scrolls into view.
+// no request. The CTA is a plain <a> so nothing prefetches when it scrolls into view; on click it
+// hands the finished score to /consulting through sessionStorage (fenlon11/pmOS#3656), where the
+// visitor sees it and can remove it before submitting.
 const headingStyle = { color: 'var(--color-text-dark)', letterSpacing: '-0.02em' };
 const mutedStyle = { color: 'var(--color-text-dark-muted)' };
 const cardStyle = {
@@ -17,6 +19,24 @@ export default function SelfAudit() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const answered = QUESTIONS.filter((q) => answers[q.id] !== undefined).length;
   const result = answered === QUESTIONS.length ? scoreAudit(answers) : null;
+
+  // A changed answer makes any score carried earlier stale; the CTA writes the new one.
+  const clearCarried = () => {
+    try {
+      sessionStorage.removeItem(AUDIT_STORAGE_KEY);
+    } catch {
+      // Storage blocked: nothing was stored.
+    }
+  };
+
+  const carryScore = () => {
+    try {
+      if (result) sessionStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(toStoredAudit(result)));
+      else sessionStorage.removeItem(AUDIT_STORAGE_KEY);
+    } catch {
+      // Storage blocked: the link still opens /consulting, just without the score.
+    }
+  };
 
   return (
     <div>
@@ -49,7 +69,10 @@ export default function SelfAudit() {
                         name={q.id}
                         value={a.value}
                         checked={checked}
-                        onChange={() => setAnswers((prev) => ({ ...prev, [q.id]: a.value }))}
+                        onChange={() => {
+                          setAnswers((prev) => ({ ...prev, [q.id]: a.value }));
+                          clearCarried();
+                        }}
                       />
                       {a.label}
                     </label>
@@ -93,6 +116,7 @@ export default function SelfAudit() {
         )}
         <a
           href="/consulting"
+          onClick={carryScore}
           className="inline-block px-6 py-3 font-semibold"
           style={{ background: 'var(--color-primary)', color: 'var(--color-glow-white)', borderRadius: 'var(--radius)' }}
         >

@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ANSWERS, MAX_ANSWER, QUESTIONS, scoreAudit } from './self-audit.ts';
+import { ANSWERS, MAX_ANSWER, QUESTIONS, scoreAudit, toStoredAudit } from './self-audit.ts';
+import { auditSchema } from './consulting.ts';
 
 const fill = (value: number) => Object.fromEntries(QUESTIONS.map((q) => [q.id, value]));
 const ids = (qs: { id: string }[]) => qs.map((q) => q.id);
@@ -61,6 +62,17 @@ test('band edges: 15 light, 16 steady, 35 steady, 36 heavy; a missing answer cou
   assert.equal(total(35).band.id, 'steady');
   assert.equal(total(36).band.id, 'heavy');
   assert.equal(total(36).total, 36);
+});
+
+test('the stored audit round-trips from scoreAudit through JSON and the inquiry schema (fenlon11/pmOS#3656)', () => {
+  const answers = { ...fill(1), collections: 3, invoicing: 2, 'data-entry': 2, renewals: 2 };
+  const r = scoreAudit(answers);
+  const stored = toStoredAudit(r);
+  assert.deepEqual(stored, { total: 25, max: 60, band: 'steady', topThree: ['Collections', 'Invoicing', 'Data entry between tools'] });
+  const parsed = auditSchema.safeParse(JSON.parse(JSON.stringify(stored)));
+  assert.ok(parsed.success);
+  assert.deepEqual(parsed.data, stored);
+  for (const v of [0, 3]) assert.ok(auditSchema.safeParse(toStoredAudit(scoreAudit(fill(v)))).success);
 });
 
 // Rendered-text rules on the prerendered page.

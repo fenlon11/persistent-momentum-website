@@ -1,15 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { COMPANY_SIZES, INTRO_CALL_URL, NEEDS, SUCCESS_MESSAGE, inquirySchema } from '@/lib/consulting';
+import {
+  BAND_TITLES,
+  COMPANY_SIZES,
+  INTRO_CALL_URL,
+  NEEDS,
+  SUCCESS_MESSAGE,
+  auditSchema,
+  inquirySchema,
+  type Audit,
+} from '@/lib/consulting';
+import { AUDIT_STORAGE_KEY } from '@/lib/self-audit';
 
 // Consulting inquiry form (fenlon11/pmOS#683). Posts to /api/consulting, which validates with the
 // same schema.
-const formSchema = inquirySchema.omit({ pageUri: true, pageName: true });
+const formSchema = inquirySchema.omit({ pageUri: true, pageName: true, audit: true });
 type FormInput = z.input<typeof formSchema>;
 type FormOutput = z.output<typeof formSchema>;
 
@@ -27,6 +37,25 @@ const fieldStyle = {
 const labelClass = 'mb-2 block text-sm font-medium';
 const labelStyle = { color: 'var(--color-text-dark)' };
 
+// The self-audit score handed over by /self-audit (fenlon11/pmOS#3656). Anything that does not
+// pass auditSchema is ignored.
+function readStoredAudit(): Audit | null {
+  try {
+    const parsed = auditSchema.safeParse(JSON.parse(sessionStorage.getItem(AUDIT_STORAGE_KEY) ?? 'null'));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearStoredAudit() {
+  try {
+    sessionStorage.removeItem(AUDIT_STORAGE_KEY);
+  } catch {
+    // Storage blocked: nothing was stored.
+  }
+}
+
 function FieldError({ message }: { message?: string }) {
   return message ? <p className="mt-2 text-sm text-red-600">{message}</p> : null;
 }
@@ -36,6 +65,20 @@ export default function ConsultingForm() {
     type: null,
     message: '',
   });
+  const [audit, setAudit] = useState<Audit | null>(null);
+
+  useEffect(() => {
+    // Re-read on a back/forward-cache restore too: the audit page clears the key when an answer changes.
+    const load = () => setAudit(readStoredAudit());
+    load();
+    window.addEventListener('pageshow', load);
+    return () => window.removeEventListener('pageshow', load);
+  }, []);
+
+  const removeAudit = () => {
+    setAudit(null);
+    clearStoredAudit();
+  };
 
   const {
     register,
@@ -47,11 +90,20 @@ export default function ConsultingForm() {
 
   const onSubmit = async (data: FormOutput) => {
     setStatus({ type: null, message: '' });
+    // Send the score shown in the box only if it is still the stored one, so a score cleared or
+    // replaced in another view is never sent stale.
+    const stored = readStoredAudit();
+    const current = audit && stored && JSON.stringify(stored) === JSON.stringify(audit) ? audit : null;
     try {
       const response = await fetch('/api/consulting', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, pageUri: window.location.href, pageName: document.title }),
+        body: JSON.stringify({
+          ...data,
+          pageUri: window.location.href,
+          pageName: document.title,
+          ...(current && { audit: current }),
+        }),
       });
       // Parse only our own JSON errors: a proxy 502 or a crash page is HTML, and gets the fallback.
       const isJson = response.headers.get('content-type')?.includes('application/json') ?? false;
@@ -64,6 +116,7 @@ export default function ConsultingForm() {
       }
       setStatus({ type: 'success', message: SUCCESS_MESSAGE });
       reset();
+      removeAudit();
     } catch (error) {
       setStatus({
         type: 'error',
@@ -172,6 +225,40 @@ export default function ConsultingForm() {
             <FieldError message={errors.need?.message} />
           </div>
         </div>
+
+        {audit && (
+          <div
+            aria-label="Your self-audit"
+            role="group"
+            className="p-4 text-sm"
+            style={fieldStyle}
+          >
+            <div className="mb-2 flex items-start justify-between gap-4">
+              <p className="font-semibold" style={labelStyle}>
+                Your self-audit
+              </p>
+              <button
+                type="button"
+                onClick={removeAudit}
+                className="underline underline-offset-4"
+                style={{ color: 'var(--color-primary)' }}
+              >
+                Remove
+              </button>
+            </div>
+            <p style={labelStyle}>
+              {audit.total} out of {audit.max}: {BAND_TITLES[audit.band]}
+            </p>
+            {audit.topThree.length > 0 && (
+              <p className="mt-1" style={{ color: 'var(--color-text-dark-muted)' }}>
+                Top three jobs: {audit.topThree.join(', ')}
+              </p>
+            )}
+            <p className="mt-2" style={{ color: 'var(--color-text-dark-muted)' }}>
+              Sent with your inquiry.
+            </p>
+          </div>
+        )}
 
         <div>
           <label htmlFor="message" className={labelClass} style={labelStyle}>

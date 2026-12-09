@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { supabaseAdmin } from '@/lib/supabase';
-import { handleInquiry, NEEDS, TIMEOUT_MS, withTimeout, type Inquiry, type InquiryRow } from '@/lib/consulting';
+import { BAND_TITLES, handleInquiry, NEEDS, TIMEOUT_MS, withTimeout, type Inquiry, type InquiryRow } from '@/lib/consulting';
 import { createRateLimiter } from '@/lib/newsletter';
 import { liveFormGuid } from '@/lib/live-forms';
 
@@ -31,6 +31,12 @@ async function notify(inquiry: Inquiry) {
       `Role: ${inquiry.role || '-'}`,
       `Company size: ${inquiry.companySize}`,
       `Need: ${NEEDS[inquiry.need]}`,
+      ...(inquiry.audit
+        ? [
+            `Self-audit: ${inquiry.audit.total} / ${inquiry.audit.max}, ${BAND_TITLES[inquiry.audit.band]}`,
+            `Top three jobs: ${inquiry.audit.topThree.join(', ')}`,
+          ]
+        : []),
       '',
       inquiry.message,
     ].join('\n'),

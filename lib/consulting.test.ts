@@ -8,6 +8,7 @@ import path from 'node:path';
 import { inspect } from 'node:util';
 import {
   CONVERSION_FORM,
+  auditSchema,
   buildHubSpotPayload,
   handleInquiry,
   withTimeout,
@@ -264,6 +265,52 @@ test('rate limit exceeded: 429 with no side effects', async () => {
   assert.equal(res.status, 429);
   assert.deepEqual(res.body, { error: 'Too many attempts. Please try again in a few minutes.' });
   assert.equal(h.saved.length + h.calls.length + h.notified.length, 0);
+});
+
+// Self-audit carried into the inquiry (fenlon11/pmOS#3656): saved to Supabase, never sent to HubSpot.
+const audit = { total: 41, max: 60, band: 'heavy', topThree: ['Lead follow-up', 'Collections', 'Invoicing'] };
+
+test('audit schema accepts a valid audit and rejects an unknown job, an unknown band and a total above max', () => {
+  assert.ok(auditSchema.safeParse(audit).success);
+  assert.ok(auditSchema.safeParse({ ...audit, topThree: [] }).success);
+  for (const bad of [
+    { ...audit, topThree: ['Lead follow-up', 'Mow the lawn'] },
+    { ...audit, band: 'extreme' },
+    { ...audit, total: 61 },
+    { ...audit, total: -1 },
+    { ...audit, total: 4.5 },
+    { ...audit, max: 100 },
+    { ...audit, topThree: ['Lead follow-up', 'Collections', 'Invoicing', 'Quoting'] },
+  ]) {
+    assert.equal(auditSchema.safeParse(bad).success, false, JSON.stringify(bad));
+  }
+});
+
+test('an invalid audit fails the inquiry with no side effects', async () => {
+  const h = harness();
+  const res = await handleInquiry({ ...valid, audit: { ...audit, band: 'extreme' } }, undefined, h.deps);
+  assert.equal(res.status, 400);
+  assert.ok((res.body.fields as Record<string, string>).audit);
+  assert.equal(h.saved.length + h.calls.length + h.notified.length, 0);
+});
+
+test('with an audit: the row stores score, band and top three; HubSpot gets the same payload as without', async () => {
+  const withAudit = harness();
+  const without = harness();
+  assert.equal((await handleInquiry({ ...valid, audit }, 'hutk123', withAudit.deps)).status, 200);
+  assert.equal((await handleInquiry(valid, 'hutk123', without.deps)).status, 200);
+
+  assert.equal(withAudit.saved[0].audit_score, 41);
+  assert.equal(withAudit.saved[0].audit_band, 'heavy');
+  assert.deepEqual(withAudit.saved[0].audit_top_three, ['Lead follow-up', 'Collections', 'Invoicing']);
+  assert.ok(!('audit_score' in without.saved[0]));
+  assert.ok(!('audit_band' in without.saved[0]));
+  assert.ok(!('audit_top_three' in without.saved[0]));
+
+  const strip = (p: Payload) => ({ ...p, submittedAt: '' });
+  assert.deepEqual(strip(withAudit.calls[0].body), strip(without.calls[0].body));
+  assert.doesNotMatch(JSON.stringify(withAudit.calls[0].body), /audit|Lead follow-up|heavy|41/i);
+  assert.deepEqual(withAudit.notified[0].audit, audit);
 });
 
 // Rendered-text rules: no pricing anywhere on /consulting, and the hero leads with the outcome.

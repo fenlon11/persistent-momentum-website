@@ -80,3 +80,15 @@ export function scoreAudit(answers: Record<string, number>): AuditResult {
     .map((s) => s.q);
   return { total, max: QUESTIONS.length * MAX_ANSWER, band, topThree };
 }
+
+// The finished result handed to /consulting in sessionStorage (fenlon11/pmOS#3656). Only the
+// score, band id and the three job names travel; lib/consulting.ts `auditSchema` validates it on
+// both sides, and it reaches a server only if the visitor submits the inquiry.
+export const AUDIT_STORAGE_KEY = 'pm.selfAudit';
+export const AUDIT_MAX = QUESTIONS.length * MAX_ANSWER;
+
+export type StoredAudit = { total: number; max: number; band: Band['id']; topThree: string[] };
+
+export function toStoredAudit(result: AuditResult): StoredAudit {
+  return { total: result.total, max: result.max, band: result.band.id, topThree: result.topThree.map((q) => q.job) };
+}

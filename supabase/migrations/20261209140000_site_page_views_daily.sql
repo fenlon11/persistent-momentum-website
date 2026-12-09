@@ -11,16 +11,28 @@ CREATE TABLE IF NOT EXISTS public.site_page_views_daily (
 
 ALTER TABLE public.site_page_views_daily ENABLE ROW LEVEL SECURITY;
 
+-- Anyone can post a well-formed path to /api/pv, so past 1000 distinct paths in a UTC day a new path
+-- is counted under '/other' instead of getting its own row: the table cannot grow without bound.
 CREATE OR REPLACE FUNCTION public.bump_site_page_view(p_path text, p_entry boolean)
 RETURNS void
-LANGUAGE sql
+LANGUAGE plpgsql
 SET search_path = ''
 AS $$
+DECLARE
+  v_day date := (now() AT TIME ZONE 'utc')::date;
+  v_path text := p_path;
+  v_entry integer := CASE WHEN p_entry THEN 1 ELSE 0 END;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.site_page_views_daily WHERE day = v_day AND path = v_path)
+     AND (SELECT count(*) FROM public.site_page_views_daily WHERE day = v_day) >= 1000 THEN
+    v_path := '/other';
+  END IF;
   INSERT INTO public.site_page_views_daily AS t (day, path, views, entries)
-  VALUES ((now() AT TIME ZONE 'utc')::date, p_path, 1, CASE WHEN p_entry THEN 1 ELSE 0 END)
+  VALUES (v_day, v_path, 1, v_entry)
   ON CONFLICT (day, path) DO UPDATE
     SET views = t.views + 1,
-        entries = t.entries + CASE WHEN p_entry THEN 1 ELSE 0 END;
+        entries = t.entries + v_entry;
+END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.bump_site_page_view(text, boolean) FROM public, anon, authenticated;

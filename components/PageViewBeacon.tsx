@@ -2,10 +2,22 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { isCountableHost } from '@/lib/page-views';
 
 // Sends one cookie-free page view per page to /api/pv (fenlon11/pmOS#3665). `entry` is true only for the
 // first page of this tab's load when the visitor arrived from nowhere or another site. Errors are ignored.
 let firstSent = false;
+
+// Same origin, or apex <-> www of the production site, is internal navigation, not a landing.
+function isInternalReferrer(ref: string): boolean {
+  if (!ref) return false;
+  try {
+    const { origin, host } = new URL(ref);
+    return origin === window.location.origin || (isCountableHost(host) && isCountableHost(window.location.host));
+  } catch {
+    return false;
+  }
+}
 
 export default function PageViewBeacon() {
   const pathname = usePathname();
@@ -15,8 +27,7 @@ export default function PageViewBeacon() {
       let entry = false;
       if (!firstSent) {
         firstSent = true;
-        const ref = document.referrer;
-        entry = !ref || !(ref === window.location.origin || ref.startsWith(window.location.origin + '/'));
+        entry = !isInternalReferrer(document.referrer);
       }
       const body = JSON.stringify({ path: pathname, entry });
       if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon('/api/pv', body)) return;

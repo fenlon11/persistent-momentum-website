@@ -44,7 +44,7 @@ export async function handlePageView(
     });
     await Promise.race([bump(path, body?.entry === true), timeout]).finally(() => clearTimeout(timer));
   } catch (err) {
-    log('page view not counted:', err instanceof Error ? err.message : err);
+    log('page view may not be counted:', err instanceof Error ? err.message : err);
   }
   return { status: 204 };
 }

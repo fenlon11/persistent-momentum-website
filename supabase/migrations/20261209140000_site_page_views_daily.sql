@@ -23,9 +23,13 @@ DECLARE
   v_path text := p_path;
   v_entry integer := CASE WHEN p_entry THEN 1 ELSE 0 END;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.site_page_views_daily WHERE day = v_day AND path = v_path)
-     AND (SELECT count(*) FROM public.site_page_views_daily WHERE day = v_day) >= 1000 THEN
-    v_path := '/other';
+  IF NOT EXISTS (SELECT 1 FROM public.site_page_views_daily WHERE day = v_day AND path = v_path) THEN
+    -- Serialise only new-path inserts so concurrent calls cannot overshoot the cap.
+    PERFORM pg_advisory_xact_lock(hashtext('site_page_views_daily'));
+    IF NOT EXISTS (SELECT 1 FROM public.site_page_views_daily WHERE day = v_day AND path = v_path)
+       AND (SELECT count(*) FROM public.site_page_views_daily WHERE day = v_day) >= 1000 THEN
+      v_path := '/other';
+    END IF;
   END IF;
   INSERT INTO public.site_page_views_daily AS t (day, path, views, entries)
   VALUES (v_day, v_path, 1, v_entry)

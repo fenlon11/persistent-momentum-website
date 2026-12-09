@@ -281,17 +281,22 @@ test('audit schema accepts a valid audit and rejects an unknown job, an unknown 
     { ...audit, total: 4.5 },
     { ...audit, max: 100 },
     { ...audit, topThree: ['Lead follow-up', 'Collections', 'Invoicing', 'Quoting'] },
+    { ...audit, band: 'light' },
+    { ...audit, topThree: ['Invoicing', 'Invoicing'] },
   ]) {
     assert.equal(auditSchema.safeParse(bad).success, false, JSON.stringify(bad));
   }
 });
 
-test('an invalid audit fails the inquiry with no side effects', async () => {
-  const h = harness();
-  const res = await handleInquiry({ ...valid, audit: { ...audit, band: 'extreme' } }, undefined, h.deps);
-  assert.equal(res.status, 400);
-  assert.ok((res.body.fields as Record<string, string>).audit);
-  assert.equal(h.saved.length + h.calls.length + h.notified.length, 0);
+test('an invalid audit is dropped: the lead is still saved, without audit columns', async () => {
+  for (const bad of [{ ...audit, band: 'extreme' }, { ...audit, total: 99 }, 'junk']) {
+    const h = harness();
+    const res = await handleInquiry({ ...valid, audit: bad }, undefined, h.deps);
+    assert.equal(res.status, 200, JSON.stringify(bad));
+    assert.equal(h.saved.length, 1);
+    assert.ok(!('audit_score' in h.saved[0]));
+    assert.equal(h.notified[0].audit, undefined);
+  }
 });
 
 test('with an audit: the row stores score, band and top three; HubSpot gets the same payload as without', async () => {

@@ -20,6 +20,15 @@ export default function SelfAudit() {
   const answered = QUESTIONS.filter((q) => answers[q.id] !== undefined).length;
   const result = answered === QUESTIONS.length ? scoreAudit(answers) : null;
 
+  // A changed answer makes any score carried earlier stale; the CTA writes the new one.
+  const clearCarried = () => {
+    try {
+      sessionStorage.removeItem(AUDIT_STORAGE_KEY);
+    } catch {
+      // Storage blocked: nothing was stored.
+    }
+  };
+
   const carryScore = () => {
     try {
       if (result) sessionStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(toStoredAudit(result)));
@@ -60,7 +69,10 @@ export default function SelfAudit() {
                         name={q.id}
                         value={a.value}
                         checked={checked}
-                        onChange={() => setAnswers((prev) => ({ ...prev, [q.id]: a.value }))}
+                        onChange={() => {
+                          setAnswers((prev) => ({ ...prev, [q.id]: a.value }));
+                          clearCarried();
+                        }}
                       />
                       {a.label}
                     </label>

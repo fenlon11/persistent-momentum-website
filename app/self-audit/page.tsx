@@ -4,7 +4,7 @@ import SelfAudit from '@/components/SelfAudit';
 import { pageMetadata } from '@/lib/seo/metadata';
 
 // "Where Your Week Goes" self-audit (fenlon11/pmOS#3423). Scored in the browser; no answer leaves
-// the page. lib/self-audit.test.ts checks the rendered text.
+// the page, and the score only if the visitor sends it with a /consulting inquiry (pmOS#3656). lib/self-audit.test.ts checks the rendered text.
 export const metadata: Metadata = pageMetadata('/self-audit', {
   title: 'Where Your Week Goes — Persistent Momentum',
   description:
@@ -30,7 +30,7 @@ export default function SelfAuditPage() {
           </h1>
           <p className="text-lg leading-relaxed" style={{ color: 'var(--color-text-dark-muted)' }}>
             Twenty routine jobs that small businesses often do by hand. For each one, pick how often someone on your
-            team does it by hand. Your answers stay in this browser; nothing is sent or saved.
+            team does it by hand. Your answers stay in this browser. Your score is sent only if you add it to an inquiry.
           </p>
         </div>
       </section>

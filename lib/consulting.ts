@@ -30,12 +30,15 @@ export const NEEDS = {
 const BAND_IDS = BANDS.map((b) => b.band.id) as [string, ...string[]];
 const JOBS = QUESTIONS.map((q) => q.job) as [string, ...string[]];
 
-export const auditSchema = z.object({
-  total: z.number().int().min(0).max(AUDIT_MAX),
-  max: z.literal(AUDIT_MAX),
-  band: z.enum(BAND_IDS),
-  topThree: z.array(z.enum(JOBS)).max(3),
-});
+export const auditSchema = z
+  .object({
+    total: z.number().int().min(0).max(AUDIT_MAX),
+    max: z.literal(AUDIT_MAX),
+    band: z.enum(BAND_IDS),
+    topThree: z.array(z.enum(JOBS)).max(3),
+  })
+  .refine((a) => BANDS.find((b) => a.total >= b.min)?.band.id === a.band, 'Band does not match the total')
+  .refine((a) => new Set(a.topThree).size === a.topThree.length, 'Repeated job');
 
 export type Audit = z.infer<typeof auditSchema>;
 
@@ -64,7 +67,8 @@ export const inquirySchema = z.object({
   // http(s) only: `javascript:` and `data:` URIs are valid URLs but not pages.
   pageUri: z.url({ protocol: /^https?$/ }).max(2000).optional(),
   pageName: z.string().max(300).optional(),
-  audit: auditSchema.optional(),
+  // An invalid audit is dropped, never a reason to lose the lead.
+  audit: auditSchema.optional().catch(undefined),
 });
 
 export type Inquiry = z.infer<typeof inquirySchema>;

@@ -22,7 +22,7 @@ const GUID = '00000000-0000-0000-0000-000000000000';
 type Payload = ReturnType<typeof buildHubSpotPayload>;
 
 function harness(
-  opts: { hubspot?: () => Response; save?: () => void; notify?: () => void; allow?: () => boolean } = {},
+  opts: { hubspot?: () => Response; save?: (row: InquiryRow) => void; notify?: () => void; allow?: () => boolean } = {},
 ) {
   const calls: { url: string; body: Payload }[] = [];
   const saved: InquiryRow[] = [];
@@ -36,7 +36,7 @@ function harness(
       return (opts.hubspot ?? (() => new Response('{"inlineMessage":""}', { status: 200 })))();
     }) as typeof fetch,
     save: async (row) => {
-      opts.save?.();
+      opts.save?.(row);
       saved.push(row);
     },
     notify: async (inquiry) => {
@@ -314,8 +314,61 @@ test('with an audit: the row stores score, band and top three; HubSpot gets the 
 
   const strip = (p: Payload) => ({ ...p, submittedAt: '' });
   assert.deepEqual(strip(withAudit.calls[0].body), strip(without.calls[0].body));
-  assert.doesNotMatch(JSON.stringify(withAudit.calls[0].body), /audit|Lead follow-up|heavy|41/i);
+  assert.doesNotMatch(JSON.stringify(strip(withAudit.calls[0].body)), /audit|Lead follow-up|heavy|\b41\b/i);
   assert.deepEqual(withAudit.notified[0].audit, audit);
+});
+
+test('audit columns missing: the save is retried once without them, so the lead row is kept', async () => {
+  let attempts = 0;
+  const h = harness({
+    save: (row) => {
+      attempts++;
+      if ('audit_score' in row) throw new Error("Could not find the 'audit_band' column of 'contact_submissions' in the schema cache");
+    },
+  });
+  const res = await handleInquiry({ ...valid, audit }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(attempts, 2);
+  assert.equal(h.saved.length, 1);
+  assert.ok(!('audit_score' in h.saved[0]));
+  assert.equal(h.saved[0].email, valid.email);
+  assert.deepEqual(h.notified[0].audit, audit);
+});
+
+test('with an audit, a save error that is not a missing column is not retried (it may have committed)', async () => {
+  let attempts = 0;
+  const h = harness({
+    save: () => {
+      attempts++;
+      throw new Error('fetch failed');
+    },
+  });
+  assert.equal((await handleInquiry({ ...valid, audit }, undefined, h.deps)).status, 200);
+  assert.equal(attempts, 1);
+  assert.equal(h.saved.length, 0);
+});
+
+test('a save failure without an audit is not retried; both saves failing with an audit counts as unsaved', async () => {
+  let attempts = 0;
+  const plain = harness({
+    save: () => {
+      attempts++;
+      throw new Error('down');
+    },
+  });
+  await handleInquiry(valid, undefined, plain.deps);
+  assert.equal(attempts, 1);
+
+  let downAttempts = 0;
+  const down = harness({
+    hubspot: () => new Response('err', { status: 500 }),
+    save: (row) => {
+      downAttempts++;
+      throw new Error('audit_score' in row ? 'column "audit_score" of relation "contact_submissions" does not exist' : 'down');
+    },
+  });
+  assert.equal((await handleInquiry({ ...valid, audit }, undefined, down.deps)).status, 500);
+  assert.equal(downAttempts, 2);
 });
 
 // Rendered-text rules: no pricing anywhere on /consulting, and the hero leads with the outcome.

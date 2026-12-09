@@ -32,11 +32,9 @@ async function notify(inquiry: Inquiry) {
       `Company size: ${inquiry.companySize}`,
       `Need: ${NEEDS[inquiry.need]}`,
       ...(inquiry.audit
-        ? [
-            `Self-audit: ${inquiry.audit.total} / ${inquiry.audit.max}, ${BAND_TITLES[inquiry.audit.band]}`,
-            `Top three jobs: ${inquiry.audit.topThree.join(', ')}`,
-          ]
+        ? [`Self-audit: ${inquiry.audit.total} / ${inquiry.audit.max}, ${BAND_TITLES[inquiry.audit.band]}`]
         : []),
+      ...(inquiry.audit?.topThree.length ? [`Top three jobs: ${inquiry.audit.topThree.join(', ')}`] : []),
       '',
       inquiry.message,
     ].join('\n'),

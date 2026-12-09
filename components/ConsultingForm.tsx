@@ -68,7 +68,11 @@ export default function ConsultingForm() {
   const [audit, setAudit] = useState<Audit | null>(null);
 
   useEffect(() => {
-    setAudit(readStoredAudit());
+    // Re-read on a back/forward-cache restore too: the audit page clears the key when an answer changes.
+    const load = () => setAudit(readStoredAudit());
+    load();
+    window.addEventListener('pageshow', load);
+    return () => window.removeEventListener('pageshow', load);
   }, []);
 
   const removeAudit = () => {
@@ -86,6 +90,10 @@ export default function ConsultingForm() {
 
   const onSubmit = async (data: FormOutput) => {
     setStatus({ type: null, message: '' });
+    // Send the score shown in the box only if it is still the stored one, so a score cleared or
+    // replaced in another view is never sent stale.
+    const stored = readStoredAudit();
+    const current = audit && stored && JSON.stringify(stored) === JSON.stringify(audit) ? audit : null;
     try {
       const response = await fetch('/api/consulting', {
         method: 'POST',
@@ -94,7 +102,7 @@ export default function ConsultingForm() {
           ...data,
           pageUri: window.location.href,
           pageName: document.title,
-          ...(audit && { audit }),
+          ...(current && { audit: current }),
         }),
       });
       // Parse only our own JSON errors: a proxy 502 or a crash page is HTML, and gets the fallback.

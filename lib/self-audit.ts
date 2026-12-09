@@ -1,5 +1,6 @@
 // "Where Your Week Goes" self-audit (fenlon11/pmOS#3423): 20 questions, one automatable job each,
-// scored in the browser. No answer leaves the page; nothing here does I/O.
+// scored in the browser; nothing here does I/O. Only the score and its top three jobs leave the page, and
+// only with an inquiry the visitor sends (fenlon11/pmOS#3656).
 
 export type Question = { id: string; job: string; text: string };
 

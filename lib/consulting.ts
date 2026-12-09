@@ -98,6 +98,8 @@ export type InquiryDeps = {
   timeoutMs?: number;
 };
 
+const MISSING_COLUMN = /Could not find the '[^']+' column|column "?[\w.]+"? .*does not exist/i;
+
 export type InquiryResult = { status: number; body: Record<string, unknown> };
 
 export const TIMEOUT_MS = 8000;
@@ -150,26 +152,43 @@ export async function handleInquiry(body: unknown, hutk: string | undefined, dep
     return { status: 429, body: { error: 'Too many attempts. Please try again in a few minutes.' } };
   }
 
+  const row: InquiryRow = {
+    name: `${input.firstname} ${input.lastname}`,
+    email: input.email,
+    message: input.message,
+    company: input.company,
+    role: input.role || null,
+    company_size: input.companySize,
+    need: input.need,
+    source: 'consulting',
+  };
   let saved = true;
   try {
-    await deps.save({
-      name: `${input.firstname} ${input.lastname}`,
-      email: input.email,
-      message: input.message,
-      company: input.company,
-      role: input.role || null,
-      company_size: input.companySize,
-      need: input.need,
-      source: 'consulting',
-      ...(input.audit && {
-        audit_score: input.audit.total,
-        audit_band: input.audit.band,
-        audit_top_three: input.audit.topThree,
-      }),
-    });
+    await deps.save(
+      input.audit
+        ? {
+            ...row,
+            audit_score: input.audit.total,
+            audit_band: input.audit.band,
+            audit_top_three: input.audit.topThree,
+          }
+        : row,
+    );
   } catch (err) {
-    saved = false;
     log('[consulting] Supabase save failed', err);
+    // The audit columns not existing yet (PostgREST PGRST204 / Postgres 42703) is the one failure
+    // retried without them, so the lead row is kept whatever order the release runs in. Any other
+    // error may have committed, and a retry would write a duplicate.
+    if (input.audit && MISSING_COLUMN.test(err instanceof Error ? err.message : String(err))) {
+      try {
+        await deps.save(row);
+      } catch (retryErr) {
+        saved = false;
+        log('[consulting] Supabase save without audit failed', retryErr);
+      }
+    } else {
+      saved = false;
+    }
   }
 
   const [hubspot, notified] = await Promise.allSettled([submitToHubSpot(deps, input, hutk), deps.notify(input)]);

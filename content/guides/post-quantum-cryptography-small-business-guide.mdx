@@ -9,6 +9,7 @@ type: guide
 publishedAt: '2026-12-08'
 updatedAt: '2026-12-08'
 author: elle-evate
+reviewedBy: pm-editor
 status: published
 tags:
   - post-quantum-cryptography
@@ -52,17 +53,17 @@ On December 2, Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, Op
 
 Cryptography is the math that keeps data private while it travels and proves who is on the other end of a connection. Your logins, payments and file transfers all rely on it.
 
-Post-quantum cryptography (PQC) is a newer set of algorithms that NIST has standardized. Hugging Face [explains the original reason for it](https://huggingface.co/blog/ssh-post-quantum): a large enough quantum computer could one day break the elliptic-curve math that many connections use today. Traffic recorded now could then be decrypted later, which is known as "store now, decrypt later". Hugging Face says most estimates put such a computer in the 2030s.
+Post-quantum cryptography (PQC) is a newer set of algorithms that NIST has standardized. Hugging Face [explains the original reason for it](https://huggingface.co/blog/ssh-post-quantum): a large enough quantum computer could one day break the elliptic curves that SSH relies on. Traffic recorded now could then be decrypted later, which is known as "store now, decrypt later". Hugging Face says most estimates put such a computer in the 2030s.
 
 The December findings give a second, nearer reason to move. OpenAI and Anthropic say the new standards "rely on different math principles that do not share the same weaknesses."
 
 ## What a real migration looks like
 
-Hugging Face, the AI model-sharing platform, gives a useful picture of what this looks like in practice. It is moving SSH (the secure connection developers use to push code and reach servers) to post-quantum methods:
+Hugging Face gives a useful picture of what this looks like in practice. It is moving SSH (the secure connection developers use to push code and reach servers) to post-quantum methods:
 
 - Since December 3, 2026, its servers have offered a **hybrid** key exchange. It combines ML-KEM-768, a NIST post-quantum standard (FIPS 203), with X25519, an existing method. Hugging Face says the connection stays secure as long as either one holds, so it is never weaker than what people use today.
 - On December 9, 2026 at 09:00 UTC, it is rotating its server keys, and the new set includes post-quantum keys.
-- At the same time, it is dropping older methods: DSA keys and RSA signatures that use SHA-1 are no longer accepted.
+- It is also dropping older methods: from the rotation, RSA signatures that use SHA-1 are refused, and DSA keys are no longer accepted.
 - HTTPS access and access tokens are not affected. Using a post-quantum personal key is optional.
 
 The pattern is worth knowing because you will probably see it again. New methods arrive alongside the old ones, older methods get switched off, and anyone running outdated software gets a warning or an error.

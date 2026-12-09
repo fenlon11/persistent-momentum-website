@@ -52,7 +52,14 @@ export default function ConsultingForm() {
     // this one (in-app navigation leaves document.referrer at the landing page's referrer).
     const before = previousPath();
     const from = new URLSearchParams(window.location.search).get('from') ?? undefined;
-    const referrer = before ? window.location.origin + before : document.referrer || undefined;
+    // Origin + path only: the server needs nothing more, and a long query string must not drop the hint.
+    let referrer = before ? window.location.origin + before : undefined;
+    if (!referrer && document.referrer) {
+      try {
+        const landed = new URL(document.referrer);
+        referrer = landed.origin + landed.pathname;
+      } catch {}
+    }
     try {
       const response = await fetch('/api/consulting', {
         method: 'POST',

@@ -10,9 +10,17 @@ async function bump(path: string, entry: boolean) {
 }
 
 export async function POST(request: NextRequest) {
+  // A real beacon body is well under 1 KB; refuse a large one before reading it.
+  if (Number(request.headers.get('content-length')) > 1024) return new Response(null, { status: 204 });
   const body = await request.text().catch(() => '');
   await handlePageView(
-    { host: request.headers.get('host'), userAgent: request.headers.get('user-agent'), body },
+    {
+      host: request.headers.get('host'),
+      userAgent: request.headers.get('user-agent'),
+      body,
+      secFetchSite: request.headers.get('sec-fetch-site'),
+      origin: request.headers.get('origin'),
+    },
     bump,
   );
   return new Response(null, { status: 204 });

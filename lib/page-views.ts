@@ -25,16 +25,41 @@ export function isBot(userAgent: string | null | undefined): boolean {
   return !userAgent || BOT_RE.test(userAgent);
 }
 
+/**
+ * True unless the browser says the beacon came from another site (review round 1, fenlon11/pmOS#3665):
+ * a text/plain sendBeacon needs no CORS preflight, so without this any third-party page a visitor opens
+ * could spend the day's distinct-path cap through that visitor's real browser. A request carrying
+ * neither header (older browsers) still counts.
+ */
+export function isSameOriginRequest(secFetchSite: string | null | undefined, origin: string | null | undefined): boolean {
+  if (secFetchSite && secFetchSite.toLowerCase() !== 'same-origin') return false;
+  if (origin) {
+    try {
+      if (!isCountableHost(new URL(origin).host)) return false;
+    } catch {
+      return false; // includes the opaque "null" origin
+    }
+  }
+  return true;
+}
+
 export type Bump = (path: string, entry: boolean) => Promise<void>;
 
-/** Counts one view when the host, UA and path allow it. Always resolves to 204; never throws. */
+/** Counts one view when the host, UA, request origin and path allow it. Always resolves to 204; never throws. */
 export async function handlePageView(
-  req: { host: string | null; userAgent: string | null; body: unknown },
+  req: {
+    host: string | null;
+    userAgent: string | null;
+    body: unknown;
+    secFetchSite?: string | null;
+    origin?: string | null;
+  },
   bump: Bump,
   log: (...args: unknown[]) => void = console.error,
 ): Promise<{ status: 204 }> {
   try {
     if (!isCountableHost(req.host) || isBot(req.userAgent)) return { status: 204 };
+    if (!isSameOriginRequest(req.secFetchSite, req.origin)) return { status: 204 };
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const path = normalizePath(body?.path);
     if (!path) return { status: 204 };

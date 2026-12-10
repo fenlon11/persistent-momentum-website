@@ -244,8 +244,8 @@ export default function PrivacyPolicy() {
                 We use HubSpot analytics cookies to understand how visitors use
                 the site and to connect newsletter and consulting sign-ups to
                 our records. We also count page views on our own servers, with
-                no cookies: the count stores only the page and the day, never
-                your IP address or device.
+                no cookies: the count stores only the page, the day and whether
+                the visit started on that page, never your IP address or device.
               </p>
             </Section>
 

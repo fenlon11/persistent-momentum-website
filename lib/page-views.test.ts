@@ -1,7 +1,7 @@
 // Page-view counter logic (fenlon11/pmOS#3665). Run with `npm test`; `bump` is stubbed, no database.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handlePageView, isBot, isCountableHost, normalizePath } from './page-views.ts';
+import { handlePageView, isBot, isCountableHost, isSameOriginRequest, normalizePath } from './page-views.ts';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
 const HOST = 'persistentmomentum.com';
@@ -87,4 +87,31 @@ test('handlePageView returns 204 when bump hangs past the timeout', async (t) =>
   t.mock.timers.tick(1500);
   assert.deepEqual(await pending, { status: 204 });
   assert.match(String(logged[0][1]), /timed out/);
+});
+
+test('isSameOriginRequest refuses cross-site and foreign-origin beacons, allows ours and header-less ones', () => {
+  assert.equal(isSameOriginRequest('same-origin', 'https://persistentmomentum.com'), true);
+  assert.equal(isSameOriginRequest('same-origin', null), true);
+  assert.equal(isSameOriginRequest(null, null), true);
+  assert.equal(isSameOriginRequest(null, 'https://www.persistentmomentum.com'), true);
+  for (const site of ['cross-site', 'same-site', 'none']) assert.equal(isSameOriginRequest(site, null), false, site);
+  for (const origin of ['https://evil.example', 'null', 'not a url', 'https://persistent-momentum-website-git-x.vercel.app']) {
+    assert.equal(isSameOriginRequest(null, origin), false, origin);
+  }
+});
+
+test('handlePageView skips bump for a cross-site beacon and still returns 204', async () => {
+  const r = recorder();
+  const body = '{"path":"/x1"}';
+  for (const extra of [
+    { secFetchSite: 'cross-site' },
+    { secFetchSite: 'cross-site', origin: 'https://evil.example' },
+    { origin: 'https://evil.example' },
+  ]) {
+    assert.deepEqual(await handlePageView({ host: HOST, userAgent: UA, body, ...extra }, r.bump), { status: 204 });
+  }
+  assert.deepEqual(r.calls, []);
+  await handlePageView({ host: HOST, userAgent: UA, body, secFetchSite: 'same-origin', origin: `https://${HOST}` }, r.bump);
+  await handlePageView({ host: HOST, userAgent: UA, body }, r.bump);
+  assert.deepEqual(r.calls, [['/x1', false], ['/x1', false]]);
 });

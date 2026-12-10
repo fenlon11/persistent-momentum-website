@@ -243,7 +243,9 @@ export default function PrivacyPolicy() {
                 sent. Some portions of the site may not work without cookies.
                 We use HubSpot analytics cookies to understand how visitors use
                 the site and to connect newsletter and consulting sign-ups to
-                our records.
+                our records. We also count page views on our own servers, with
+                no cookies: the count stores only the page, the day and whether
+                the visit started on that page, never your IP address or device.
               </p>
             </Section>
 

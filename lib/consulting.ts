@@ -133,10 +133,13 @@ export type InquiryDeps = {
   // Rate limiter, consulted only for valid, non-honeypot submissions.
   allow: () => boolean;
   log?: (...args: unknown[]) => void;
+  warn?: (...args: unknown[]) => void;
   timeoutMs?: number;
 };
 
-const MISSING_COLUMN = /Could not find the '[^']+' column|column "?[\w.]+"? .*does not exist/i;
+// Only the audit columns: a missing unrelated column is a real failure, not a release-order gap.
+const MISSING_COLUMN =
+  /Could not find the 'audit_(?:score|band|top_three)' column|column "?(?:\w+\.)?audit_(?:score|band|top_three)"? .*does not exist/i;
 
 export type InquiryResult = { status: number; body: Record<string, unknown> };
 
@@ -172,6 +175,7 @@ export function buildHubSpotPayload(input: Inquiry, hutk?: string) {
 
 export async function handleInquiry(body: unknown, hutk: string | undefined, deps: InquiryDeps): Promise<InquiryResult> {
   const log = deps.log ?? console.error;
+  const warn = deps.warn ?? console.warn;
   const parsed = inquirySchema.safeParse(body);
   if (!parsed.success) {
     const fields: Record<string, string> = {};
@@ -214,19 +218,21 @@ export async function handleInquiry(body: unknown, hutk: string | undefined, dep
         : row,
     );
   } catch (err) {
-    log('[consulting] Supabase save failed', err);
     // The audit columns not existing yet (PostgREST PGRST204 / Postgres 42703) is the one failure
     // retried without them, so the lead row is kept whatever order the release runs in. Any other
     // error may have committed, and a retry would write a duplicate.
     if (input.audit && MISSING_COLUMN.test(err instanceof Error ? err.message : String(err))) {
       try {
         await deps.save(row);
+        warn('[consulting] saved without audit columns', err);
       } catch (retryErr) {
         saved = false;
+        log('[consulting] Supabase save failed', err);
         log('[consulting] Supabase save without audit failed', retryErr);
       }
     } else {
       saved = false;
+      log('[consulting] Supabase save failed', err);
     }
   }
 

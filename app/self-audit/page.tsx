@@ -30,7 +30,7 @@ export default function SelfAuditPage() {
           </h1>
           <p className="text-lg leading-relaxed" style={{ color: 'var(--color-text-dark-muted)' }}>
             Twenty routine jobs that small businesses often do by hand. For each one, pick how often someone on your
-            team does it by hand. Your answers stay in this browser. Your score and the three jobs it names go with an inquiry only if you click through and send it, and you can remove them first.
+            team does it by hand. Your answers stay in this browser. Your score and the three jobs it names go with an inquiry only if you send one, and you can remove them first.
           </p>
         </div>
       </section>

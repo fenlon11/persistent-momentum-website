@@ -62,7 +62,7 @@ function FieldError({ message }: { message?: string }) {
 }
 
 export default function ConsultingForm() {
-  const [status, setStatus] = useState<{ type: 'success' | 'error' | null; message: string }>({
+  const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info' | null; message: string }>({
     type: null,
     message: '',
   });
@@ -91,10 +91,20 @@ export default function ConsultingForm() {
 
   const onSubmit = async (data: FormOutput) => {
     setStatus({ type: null, message: '' });
-    // Send the score shown in the box only if it is still the stored one, so a score cleared or
-    // replaced in another view is never sent stale.
+    // Send only the score shown in the box. If it was cleared or replaced in another view, show what
+    // would go now and stop, so nothing is sent (or dropped) that the visitor did not see.
     const stored = readStoredAudit();
-    const current = audit && stored && JSON.stringify(stored) === JSON.stringify(audit) ? audit : null;
+    if (JSON.stringify(stored) !== JSON.stringify(audit)) {
+      setAudit(stored);
+      setStatus({
+        type: 'info',
+        message: stored
+          ? 'Your self-audit score changed. Check the updated score above, then send again.'
+          : 'Your self-audit score was removed. Send again to send your inquiry without it.',
+      });
+      return;
+    }
+    const current = audit;
     // Origin hints for the saved referrer (fenlon11/pmOS#3655): the link's ?from=, else the page before
     // this one (in-app navigation leaves document.referrer at the landing page's referrer).
     const before = previousPath();
@@ -131,7 +141,9 @@ export default function ConsultingForm() {
       }
       setStatus({ type: 'success', message: SUCCESS_MESSAGE });
       reset();
-      removeAudit();
+      // Clear the stored score only if it is the one just sent; a newer one stays and is shown.
+      if (current && JSON.stringify(readStoredAudit()) === JSON.stringify(current)) clearStoredAudit();
+      setAudit(readStoredAudit());
     } catch (error) {
       setStatus({
         type: 'error',
@@ -318,13 +330,17 @@ export default function ConsultingForm() {
           <div
             role="status"
             className="p-4 text-sm"
-            style={{
-              background: status.type === 'success' ? 'rgba(16, 185, 129, 0.08)' : 'rgba(220, 38, 38, 0.08)',
-              border:
-                status.type === 'success' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(220, 38, 38, 0.3)',
-              color: status.type === 'success' ? 'rgb(6, 95, 70)' : 'rgb(153, 27, 27)',
-              borderRadius: 'var(--radius)',
-            }}
+            style={
+              status.type === 'info'
+                ? fieldStyle
+                : {
+                    background: status.type === 'success' ? 'rgba(16, 185, 129, 0.08)' : 'rgba(220, 38, 38, 0.08)',
+                    border:
+                      status.type === 'success' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(220, 38, 38, 0.3)',
+                    color: status.type === 'success' ? 'rgb(6, 95, 70)' : 'rgb(153, 27, 27)',
+                    borderRadius: 'var(--radius)',
+                  }
+            }
           >
             {status.message}
             {status.type === 'success' && (

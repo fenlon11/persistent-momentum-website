@@ -31,6 +31,7 @@ function harness(
   const notified: Inquiry[] = [];
   const notifiedReferrers: string[] = [];
   const logged: unknown[][] = [];
+  const warned: unknown[][] = [];
   const limiter = { calls: 0 };
   const deps: InquiryDeps = {
     formGuid: GUID,
@@ -53,8 +54,9 @@ function harness(
       return opts.allow?.() ?? true;
     },
     log: (...args) => logged.push(args),
+    warn: (...args) => warned.push(args),
   };
-  return { calls, saved, notified, notifiedReferrers, logged, limiter, deps };
+  return { calls, saved, notified, notifiedReferrers, logged, warned, limiter, deps };
 }
 
 const valid = {
@@ -488,6 +490,55 @@ test('a save failure without an audit is not retried; both saves failing with an
   });
   assert.equal((await handleInquiry({ ...valid, audit }, undefined, down.deps)).status, 500);
   assert.equal(downAttempts, 2);
+});
+
+test('audit columns missing on both attempts: unsaved, and with HubSpot down the request is 500', async () => {
+  let attempts = 0;
+  const h = harness({
+    hubspot: () => new Response('err', { status: 500 }),
+    save: () => {
+      attempts++;
+      throw new Error("Could not find the 'audit_score' column of 'contact_submissions' in the schema cache");
+    },
+  });
+  assert.equal((await handleInquiry({ ...valid, audit }, undefined, h.deps)).status, 500);
+  assert.equal(attempts, 2);
+  assert.equal(h.saved.length, 0);
+  assert.ok(h.logged.some((args) => args[0] === '[consulting] Supabase save without audit failed'));
+  assert.equal(h.warned.length, 0);
+});
+
+test('a missing column that is not an audit column is not retried and logs as an error', async () => {
+  for (const message of [
+    "Could not find the 'utm_source' column of 'contact_submissions' in the schema cache",
+    'column "utm_source" of relation "contact_submissions" does not exist',
+  ]) {
+    let attempts = 0;
+    const h = harness({
+      hubspot: () => new Response('err', { status: 500 }),
+      save: () => {
+        attempts++;
+        throw new Error(message);
+      },
+    });
+    assert.equal((await handleInquiry({ ...valid, audit }, undefined, h.deps)).status, 500);
+    assert.equal(attempts, 1, message);
+    assert.ok(h.logged.some((args) => args[0] === '[consulting] Supabase save failed'));
+    assert.equal(h.warned.length, 0);
+  }
+});
+
+test('a save recovered without the audit columns logs a warning, not a save failure', async () => {
+  const h = harness({
+    save: (row) => {
+      if ('audit_score' in row) throw new Error('column "audit_top_three" of relation "contact_submissions" does not exist');
+    },
+  });
+  assert.equal((await handleInquiry({ ...valid, audit }, undefined, h.deps)).status, 200);
+  assert.equal(h.saved.length, 1);
+  assert.equal(h.warned.length, 1);
+  assert.equal(h.warned[0][0], '[consulting] saved without audit columns');
+  assert.ok(!h.logged.some((args) => String(args[0]).includes('Supabase save')));
 });
 
 // Rendered-text rules: no pricing anywhere on /consulting, and the hero leads with the outcome.

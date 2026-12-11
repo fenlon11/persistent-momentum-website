@@ -5,6 +5,7 @@
 // then posted to HubSpot portal 247620603's form "PM – Consulting inquiry" and emailed to
 // NOTIFICATION_EMAIL. HubSpot or email failing never drops the lead.
 import { z } from 'zod';
+import { AUDIT_MAX, BANDS, QUESTIONS } from './self-audit.ts';
 
 export const HUBSPOT_PORTAL_ID = '247620603';
 export const CONVERSION_FORM = 'consulting_inquiry';
@@ -31,12 +32,15 @@ export function resolveReferrer({ from, referrer, siteOrigin }: { from?: string;
   if (isReferrer(from)) return from;
   if (!referrer) return 'direct';
   let url: URL;
+  let site: URL;
   try {
     url = new URL(referrer);
+    // A malformed site origin must never turn into a lost lead: it only costs the origin hint.
+    site = new URL(siteOrigin);
   } catch {
     return 'direct';
   }
-  if (siteHost(url.host) !== siteHost(new URL(siteOrigin).host)) return 'external';
+  if (siteHost(url.host) !== siteHost(site.host)) return 'external';
   const p = url.pathname.replace(/\/+$/, '') || '/';
   if (p === '/') return 'home';
   if (p === '/self-audit') return 'self-audit';
@@ -51,6 +55,25 @@ export const NEEDS = {
   both: 'Both',
   unsure: 'Not sure yet',
 } as const;
+
+// The self-audit result a visitor chose to send with the inquiry (fenlon11/pmOS#3656). Saved to
+// contact_submissions and listed in the notification email; never sent to HubSpot.
+const BAND_IDS = BANDS.map((b) => b.band.id) as [string, ...string[]];
+const JOBS = QUESTIONS.map((q) => q.job) as [string, ...string[]];
+
+export const auditSchema = z
+  .object({
+    total: z.number().int().min(0).max(AUDIT_MAX),
+    max: z.literal(AUDIT_MAX),
+    band: z.enum(BAND_IDS),
+    topThree: z.array(z.enum(JOBS)).max(3),
+  })
+  .refine((a) => BANDS.find((b) => a.total >= b.min)?.band.id === a.band, 'Band does not match the total')
+  .refine((a) => new Set(a.topThree).size === a.topThree.length, 'Repeated job');
+
+export type Audit = z.infer<typeof auditSchema>;
+
+export const BAND_TITLES: Record<string, string> = Object.fromEntries(BANDS.map((b) => [b.band.id, b.band.title]));
 
 // A missing field gets the same message as an empty one.
 const required = (message: string, max: number) => z.string({ error: message }).trim().min(1, message).max(max);
@@ -75,6 +98,8 @@ export const inquirySchema = z.object({
   // http(s) only: `javascript:` and `data:` URIs are valid URLs but not pages.
   pageUri: z.url({ protocol: /^https?$/ }).max(2000).optional(),
   pageName: z.string().max(300).optional(),
+  // An invalid audit is dropped, never a reason to lose the lead.
+  audit: auditSchema.optional().catch(undefined),
   // Origin hints for `referrer`; checked by resolveReferrer, never stored as sent.
   // `.catch` so a bad hint drops to undefined instead of failing a real lead's submission.
   from: z.string().max(100).optional().catch(undefined),
@@ -93,6 +118,9 @@ export type InquiryRow = {
   need: string;
   source: 'consulting';
   referrer: Referrer;
+  audit_score?: number;
+  audit_band?: string;
+  audit_top_three?: string[];
 };
 
 export type InquiryDeps = {
@@ -107,6 +135,8 @@ export type InquiryDeps = {
   log?: (...args: unknown[]) => void;
   timeoutMs?: number;
 };
+
+const MISSING_COLUMN = /Could not find the '[^']+' column|column "?[\w.]+"? .*does not exist/i;
 
 export type InquiryResult = { status: number; body: Record<string, unknown> };
 
@@ -160,26 +190,47 @@ export async function handleInquiry(body: unknown, hutk: string | undefined, dep
     return { status: 429, body: { error: 'Too many attempts. Please try again in a few minutes.' } };
   }
 
-  const referrer = resolveReferrer({ from: input.from, referrer: input.referrer, siteOrigin: deps.siteOrigin });
+  const row: InquiryRow = {
+    name: `${input.firstname} ${input.lastname}`,
+    email: input.email,
+    message: input.message,
+    company: input.company,
+    role: input.role || null,
+    company_size: input.companySize,
+    need: input.need,
+    source: 'consulting',
+    referrer: resolveReferrer({ from: input.from, referrer: input.referrer, siteOrigin: deps.siteOrigin }),
+  };
   let saved = true;
   try {
-    await deps.save({
-      name: `${input.firstname} ${input.lastname}`,
-      email: input.email,
-      message: input.message,
-      company: input.company,
-      role: input.role || null,
-      company_size: input.companySize,
-      need: input.need,
-      source: 'consulting',
-      referrer,
-    });
+    await deps.save(
+      input.audit
+        ? {
+            ...row,
+            audit_score: input.audit.total,
+            audit_band: input.audit.band,
+            audit_top_three: input.audit.topThree,
+          }
+        : row,
+    );
   } catch (err) {
-    saved = false;
     log('[consulting] Supabase save failed', err);
+    // The audit columns not existing yet (PostgREST PGRST204 / Postgres 42703) is the one failure
+    // retried without them, so the lead row is kept whatever order the release runs in. Any other
+    // error may have committed, and a retry would write a duplicate.
+    if (input.audit && MISSING_COLUMN.test(err instanceof Error ? err.message : String(err))) {
+      try {
+        await deps.save(row);
+      } catch (retryErr) {
+        saved = false;
+        log('[consulting] Supabase save without audit failed', retryErr);
+      }
+    } else {
+      saved = false;
+    }
   }
 
-  const [hubspot, notified] = await Promise.allSettled([submitToHubSpot(deps, input, hutk), deps.notify(input, referrer)]);
+  const [hubspot, notified] = await Promise.allSettled([submitToHubSpot(deps, input, hutk), deps.notify(input, row.referrer)]);
   if (hubspot.status === 'rejected') log('[consulting] HubSpot submission failed', hubspot.reason);
   if (notified.status === 'rejected') log('[consulting] notification email failed', notified.reason);
 

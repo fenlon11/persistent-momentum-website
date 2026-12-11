@@ -8,6 +8,7 @@ import path from 'node:path';
 import { inspect } from 'node:util';
 import {
   CONVERSION_FORM,
+  auditSchema,
   buildHubSpotPayload,
   handleInquiry,
   inquirySchema,
@@ -23,7 +24,7 @@ const GUID = '00000000-0000-0000-0000-000000000000';
 type Payload = ReturnType<typeof buildHubSpotPayload>;
 
 function harness(
-  opts: { hubspot?: () => Response; save?: () => void; notify?: () => void; allow?: () => boolean } = {},
+  opts: { hubspot?: () => Response; save?: (row: InquiryRow) => void; notify?: () => void; allow?: () => boolean } = {},
 ) {
   const calls: { url: string; body: Payload }[] = [];
   const saved: InquiryRow[] = [];
@@ -38,7 +39,7 @@ function harness(
       return (opts.hubspot ?? (() => new Response('{"inlineMessage":""}', { status: 200 })))();
     }) as typeof fetch,
     save: async (row) => {
-      opts.save?.();
+      opts.save?.(row);
       saved.push(row);
     },
     notify: async (inquiry, referrer) => {
@@ -352,6 +353,141 @@ test('rate limit exceeded: 429 with no side effects', async () => {
   assert.equal(res.status, 429);
   assert.deepEqual(res.body, { error: 'Too many attempts. Please try again in a few minutes.' });
   assert.equal(h.saved.length + h.calls.length + h.notified.length, 0);
+});
+
+// Self-audit carried into the inquiry (fenlon11/pmOS#3656): saved to Supabase, never sent to HubSpot.
+const audit = { total: 41, max: 60, band: 'heavy', topThree: ['Lead follow-up', 'Collections', 'Invoicing'] };
+
+test('audit schema accepts a valid audit and rejects an unknown job, an unknown band and a total above max', () => {
+  assert.ok(auditSchema.safeParse(audit).success);
+  assert.ok(auditSchema.safeParse({ ...audit, topThree: [] }).success);
+  for (const bad of [
+    { ...audit, topThree: ['Lead follow-up', 'Mow the lawn'] },
+    { ...audit, band: 'extreme' },
+    { ...audit, total: 61 },
+    { ...audit, total: -1 },
+    { ...audit, total: 4.5 },
+    { ...audit, max: 100 },
+    { ...audit, topThree: ['Lead follow-up', 'Collections', 'Invoicing', 'Quoting'] },
+    { ...audit, band: 'light' },
+    { ...audit, topThree: ['Invoicing', 'Invoicing'] },
+  ]) {
+    assert.equal(auditSchema.safeParse(bad).success, false, JSON.stringify(bad));
+  }
+});
+
+test('an invalid audit is dropped: the lead is still saved, without audit columns', async () => {
+  for (const bad of [{ ...audit, band: 'extreme' }, { ...audit, total: 99 }, 'junk']) {
+    const h = harness();
+    const res = await handleInquiry({ ...valid, audit: bad }, undefined, h.deps);
+    assert.equal(res.status, 200, JSON.stringify(bad));
+    assert.equal(h.saved.length, 1);
+    assert.ok(!('audit_score' in h.saved[0]));
+    assert.equal(h.notified[0].audit, undefined);
+  }
+});
+
+test('with an audit: the row stores score, band and top three; HubSpot gets the same payload as without', async () => {
+  const withAudit = harness();
+  const without = harness();
+  assert.equal((await handleInquiry({ ...valid, audit }, 'hutk123', withAudit.deps)).status, 200);
+  assert.equal((await handleInquiry(valid, 'hutk123', without.deps)).status, 200);
+
+  assert.equal(withAudit.saved[0].audit_score, 41);
+  assert.equal(withAudit.saved[0].audit_band, 'heavy');
+  assert.deepEqual(withAudit.saved[0].audit_top_three, ['Lead follow-up', 'Collections', 'Invoicing']);
+  assert.ok(!('audit_score' in without.saved[0]));
+  assert.ok(!('audit_band' in without.saved[0]));
+  assert.ok(!('audit_top_three' in without.saved[0]));
+
+  const strip = (p: Payload) => ({ ...p, submittedAt: '' });
+  assert.deepEqual(strip(withAudit.calls[0].body), strip(without.calls[0].body));
+  assert.doesNotMatch(JSON.stringify(strip(withAudit.calls[0].body)), /audit|Lead follow-up|heavy|\b41\b/i);
+  assert.deepEqual(withAudit.notified[0].audit, audit);
+});
+
+test('audit columns missing: the save is retried once without them, so the lead row is kept', async () => {
+  let attempts = 0;
+  const h = harness({
+    save: (row) => {
+      attempts++;
+      if ('audit_score' in row) throw new Error("Could not find the 'audit_band' column of 'contact_submissions' in the schema cache");
+    },
+  });
+  const res = await handleInquiry({ ...valid, audit }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(attempts, 2);
+  assert.equal(h.saved.length, 1);
+  assert.ok(!('audit_score' in h.saved[0]));
+  assert.equal(h.saved[0].email, valid.email);
+  assert.deepEqual(h.notified[0].audit, audit);
+});
+
+test('audit columns missing: the retried row still carries the referrer and source consulting', async () => {
+  const h = harness({
+    save: (row) => {
+      if ('audit_score' in row) throw new Error("Could not find the 'audit_band' column of 'contact_submissions' in the schema cache");
+    },
+  });
+  const res = await handleInquiry({ ...valid, audit, from: 'self-audit' }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved.length, 1);
+  assert.ok(!('audit_score' in h.saved[0]));
+  assert.equal(h.saved[0].referrer, 'self-audit');
+  assert.equal(h.saved[0].source, 'consulting');
+});
+
+test('a malformed site origin costs only the hint, never the lead', async () => {
+  assert.equal(resolveReferrer({ referrer: 'https://persistentmomentum.com/news/x', siteOrigin: '' }), 'direct');
+  assert.equal(resolveReferrer({ from: 'article', referrer: 'https://persistentmomentum.com/', siteOrigin: '' }), 'article');
+  const h = harness();
+  h.deps.siteOrigin = '';
+  const res = await handleInquiry({ ...valid, referrer: 'https://persistentmomentum.com/news/x' }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved[0].referrer, 'direct');
+  assert.equal(h.saved[0].source, 'consulting');
+});
+
+test('same-site is judged by host and port, so a non-localhost address still maps articles', () => {
+  const site = 'https://100.64.0.1:3000';
+  assert.equal(resolveReferrer({ referrer: 'http://100.64.0.1:3000/news/a-story', siteOrigin: site }), 'article');
+  assert.equal(resolveReferrer({ referrer: 'http://localhost:3000/news/a-story', siteOrigin: site }), 'external');
+});
+
+test('with an audit, a save error that is not a missing column is not retried (it may have committed)', async () => {
+  let attempts = 0;
+  const h = harness({
+    save: () => {
+      attempts++;
+      throw new Error('fetch failed');
+    },
+  });
+  assert.equal((await handleInquiry({ ...valid, audit }, undefined, h.deps)).status, 200);
+  assert.equal(attempts, 1);
+  assert.equal(h.saved.length, 0);
+});
+
+test('a save failure without an audit is not retried; both saves failing with an audit counts as unsaved', async () => {
+  let attempts = 0;
+  const plain = harness({
+    save: () => {
+      attempts++;
+      throw new Error('down');
+    },
+  });
+  await handleInquiry(valid, undefined, plain.deps);
+  assert.equal(attempts, 1);
+
+  let downAttempts = 0;
+  const down = harness({
+    hubspot: () => new Response('err', { status: 500 }),
+    save: (row) => {
+      downAttempts++;
+      throw new Error('audit_score' in row ? 'column "audit_score" of relation "contact_submissions" does not exist' : 'down');
+    },
+  });
+  assert.equal((await handleInquiry({ ...valid, audit }, undefined, down.deps)).status, 500);
+  assert.equal(downAttempts, 2);
 });
 
 // Rendered-text rules: no pricing anywhere on /consulting, and the hero leads with the outcome.

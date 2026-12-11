@@ -5,6 +5,7 @@ import "./globals.css";
 import Navigation from "@/components/Navigation";
 import PreviousPath from "@/components/PreviousPath";
 import JsonLd from "@/components/JsonLd";
+import PageViewBeacon from "@/components/PageViewBeacon";
 import { organizationJsonLd } from "@/lib/seo/jsonld";
 import { FEED_TYPES } from "@/lib/site";
 import { tokensVersion } from "@/lib/theme";
@@ -68,6 +69,7 @@ export default function RootLayout({
         <Navigation />
         <PreviousPath />
         {children}
+        <PageViewBeacon />
         {/* HubSpot tracking, PM portal 247620603 (Matt approved 2026-10-08). */}
         <Script
           id="hs-script-loader"

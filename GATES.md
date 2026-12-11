@@ -8,10 +8,9 @@
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=test
   EXPECT: REPO CHECK PASS
   EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3655; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=395604c742f64519a23a99e87aeff6b4308ceb118c7ea677d3fe9c2d0368eba7; output-bytes=117
-- [ ] G3: (manual; verifier: loop-review) the migration is applied to the pmOS Supabase project and three local test submissions wrote `self-audit`, `direct` and `article` with `source = 'consulting'`; test rows deleted. Evidence: the SQL reads in the PR body
-  EVIDENCE: pending
+- [x] G3: (manual; verifier: loop-review) the migration is applied to the pmOS Supabase project and three local test submissions wrote `self-audit`, `direct` and `article` with `source = 'consulting'`; test rows deleted. Evidence: the SQL reads in the PR body
+  EVIDENCE: manual, build lane 2026-12-11 05:11Z on merged head: column applied by review round 1 (APPLIED klrrjnzpkvdlfucjrasy: 20261209000000_contact_submissions_referrer.sql); `next start -p 3655` with klrr env, Playwright submits from /consulting?from=self-audit, /consulting, and /news/openai-chatgpt-dots-plus-salesforce → nav Consulting opened on the Tailscale address (all 200); klrr read `select id, source, referrer ... where email like 'g3-pmos3655-%'` → consulting|self-audit (4e1ea7ab), consulting|direct (da79975e), consulting|article (f8a6f526); `delete ... where id in (...) returning id` returned all 3 ids. Verifier loop-review re-checks.
 
-ABANDON: G3 the headless build lane was denied apply_migration on the pmOS Supabase project (klrr…; column absent at 2026-12-09T01:0xZ), so the three DB-backed local submissions cannot run here; the migration apply is a release step for loop-review (named verifier). Build-side evidence: Playwright captured the form's request for direct / ?from=self-audit / self-audit button / article→nav / home→nav and resolveReferrer gave direct / self-audit / self-audit / article / home
 
 ## Post-merge checks
 - PM1: the column exists in prod.

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { supabaseAdmin } from '@/lib/supabase';
-import { handleInquiry, NEEDS, TIMEOUT_MS, withTimeout, type Inquiry, type InquiryRow, type Referrer } from '@/lib/consulting';
+import { BAND_TITLES, handleInquiry, NEEDS, TIMEOUT_MS, withTimeout, type Inquiry, type InquiryRow, type Referrer } from '@/lib/consulting';
 import { createRateLimiter } from '@/lib/newsletter';
 import { liveFormGuid } from '@/lib/live-forms';
 
@@ -31,6 +31,10 @@ async function notify(inquiry: Inquiry, referrer: Referrer) {
       `Role: ${inquiry.role || '-'}`,
       `Company size: ${inquiry.companySize}`,
       `Need: ${NEEDS[inquiry.need]}`,
+      ...(inquiry.audit
+        ? [`Self-audit: ${inquiry.audit.total} / ${inquiry.audit.max}, ${BAND_TITLES[inquiry.audit.band]}`]
+        : []),
+      ...(inquiry.audit?.topThree.length ? [`Top three jobs: ${inquiry.audit.topThree.join(', ')}`] : []),
       `Came from: ${referrer}`,
       '',
       inquiry.message,
@@ -56,7 +60,9 @@ export async function POST(request: NextRequest) {
     save,
     notify,
     allow: () => allow(ip),
-    siteOrigin: request.nextUrl.origin,
+    // The host the browser asked for: behind a proxy or `next start` on another address, nextUrl.origin can
+    // read localhost while the page (and its referrer) is on the real host.
+    siteOrigin: `https://${request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? request.nextUrl.host}`,
   });
   return NextResponse.json(result.body, { status: result.status });
 }

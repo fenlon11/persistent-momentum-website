@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
+import PreviousPath from "@/components/PreviousPath";
 import JsonLd from "@/components/JsonLd";
 import PageViewBeacon from "@/components/PageViewBeacon";
 import { organizationJsonLd } from "@/lib/seo/jsonld";
@@ -66,6 +67,7 @@ export default function RootLayout({
       <body className="antialiased">
         <JsonLd data={organizationJsonLd()} />
         <Navigation />
+        <PreviousPath />
         {children}
         <PageViewBeacon />
         {/* HubSpot tracking, PM portal 247620603 (Matt approved 2026-10-08). */}

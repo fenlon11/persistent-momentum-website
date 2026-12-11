@@ -11,6 +11,8 @@ import {
   auditSchema,
   buildHubSpotPayload,
   handleInquiry,
+  inquirySchema,
+  resolveReferrer,
   withTimeout,
   type Inquiry,
   type InquiryDeps,
@@ -27,6 +29,7 @@ function harness(
   const calls: { url: string; body: Payload }[] = [];
   const saved: InquiryRow[] = [];
   const notified: Inquiry[] = [];
+  const notifiedReferrers: string[] = [];
   const logged: unknown[][] = [];
   const limiter = { calls: 0 };
   const deps: InquiryDeps = {
@@ -39,17 +42,19 @@ function harness(
       opts.save?.(row);
       saved.push(row);
     },
-    notify: async (inquiry) => {
+    notify: async (inquiry, referrer) => {
       opts.notify?.();
       notified.push(inquiry);
+      notifiedReferrers.push(referrer);
     },
+    siteOrigin: 'https://persistentmomentum.com',
     allow: () => {
       limiter.calls++;
       return opts.allow?.() ?? true;
     },
     log: (...args) => logged.push(args),
   };
-  return { calls, saved, notified, logged, limiter, deps };
+  return { calls, saved, notified, notifiedReferrers, logged, limiter, deps };
 }
 
 const valid = {
@@ -81,6 +86,7 @@ test('valid inquiry: 200, Supabase row, one stamped HubSpot submission, one noti
       company_size: '25-50',
       need: 'both',
       source: 'consulting',
+      referrer: 'direct',
     },
   ]);
   assert.equal(h.calls.length, 1);
@@ -103,6 +109,88 @@ test('valid inquiry: 200, Supabase row, one stamped HubSpot submission, one noti
   assert.deepEqual(p.context, { hutk: 'hutk123', pageUri: valid.pageUri, pageName: 'Consulting' });
   assert.equal(p.legalConsentOptions.consent.consentToProcess, true);
   assert.equal(h.notified.length, 1);
+});
+
+// Referrer (fenlon11/pmOS#3655): which page sent the visitor; `source` stays 'consulting'.
+const SITE = 'https://persistentmomentum.com';
+
+test('resolveReferrer: a valid from wins over any referrer', () => {
+  for (const from of ['self-audit', 'article', 'newsletter', 'case-study', 'home', 'other-page', 'external', 'direct']) {
+    assert.equal(resolveReferrer({ from, referrer: 'https://google.com/', siteOrigin: SITE }), from);
+  }
+});
+
+test('resolveReferrer: same-site paths map to their page kind', () => {
+  const cases: [string, string][] = [
+    [`${SITE}/self-audit`, 'self-audit'],
+    [`${SITE}/news/2026-11-09-mistral-studio-managed-agents`, 'article'],
+    [`${SITE}/guides/how-persistent-momentum-publishes-ai-news-weekly`, 'article'],
+    [`${SITE}/newsletter`, 'newsletter'],
+    [`${SITE}/`, 'home'],
+    [SITE, 'home'],
+    [`${SITE}/about`, 'other-page'],
+    [`${SITE}/news`, 'other-page'],
+    ['https://www.persistentmomentum.com/self-audit?x=1', 'self-audit'],
+  ];
+  for (const [referrer, want] of cases) assert.equal(resolveReferrer({ referrer, siteOrigin: SITE }), want, referrer);
+});
+
+test('resolveReferrer: unknown from is ignored; external, empty and junk referrers', () => {
+  assert.equal(resolveReferrer({ from: 'evil<script>', siteOrigin: SITE }), 'direct');
+  assert.equal(resolveReferrer({ from: 'evil', referrer: `${SITE}/newsletter`, siteOrigin: SITE }), 'newsletter');
+  assert.equal(resolveReferrer({ referrer: 'https://news.ycombinator.com/item?id=1', siteOrigin: SITE }), 'external');
+  assert.equal(resolveReferrer({ referrer: '', siteOrigin: SITE }), 'direct');
+  assert.equal(resolveReferrer({ siteOrigin: SITE }), 'direct');
+  assert.equal(resolveReferrer({ referrer: 'not a url', siteOrigin: SITE }), 'direct');
+});
+
+test('handleInquiry saves the resolved referrer with source consulting, and the email gets it', async () => {
+  const h = harness();
+  const res = await handleInquiry({ ...valid, from: 'self-audit' }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved[0].source, 'consulting');
+  assert.equal(h.saved[0].referrer, 'self-audit');
+  assert.deepEqual(h.notifiedReferrers, ['self-audit']);
+
+  const article = harness();
+  await handleInquiry({ ...valid, referrer: `${SITE}/news/some-story` }, undefined, article.deps);
+  assert.equal(article.saved[0].referrer, 'article');
+  assert.equal(article.saved[0].source, 'consulting');
+});
+
+test('an unknown, oversized or wrong-typed from/referrer never reaches the row or fails the lead', async () => {
+  for (const hint of [{ from: 'promo-2026' }, { from: 'x'.repeat(500) }, { from: 42 }, { referrer: 'y'.repeat(5000) }]) {
+    const h = harness();
+    const res = await handleInquiry({ ...valid, ...hint }, undefined, h.deps);
+    assert.equal(res.status, 200, JSON.stringify(hint).slice(0, 40));
+    assert.equal(h.saved[0].referrer, 'direct');
+    assert.ok(!Object.values(h.saved[0]).includes('promo-2026'));
+  }
+});
+
+test('HubSpot payload is unchanged by from/referrer (fields and context snapshot)', () => {
+  const plain = buildHubSpotPayload(inquirySchema.parse(valid), 'hutk123');
+  const hinted = buildHubSpotPayload(
+    inquirySchema.parse({ ...valid, from: 'self-audit', referrer: `${SITE}/self-audit` }),
+    'hutk123',
+  );
+  const snapshot = {
+    fields: [
+      { objectTypeId: '0-1', name: 'firstname', value: 'Ada' },
+      { objectTypeId: '0-1', name: 'lastname', value: 'Lovelace' },
+      { objectTypeId: '0-1', name: 'email', value: 'ada@test.example' },
+      { objectTypeId: '0-1', name: 'company', value: 'Analytical Engines' },
+      { objectTypeId: '0-1', name: 'jobtitle', value: 'COO' },
+      { objectTypeId: '0-1', name: 'numemployees', value: '25-50' },
+      { objectTypeId: '0-1', name: 'message', value: `Need: Both\n\n${valid.message}` },
+      { objectTypeId: '0-1', name: 'pm_conversion_form', value: 'consulting_inquiry' },
+    ],
+    context: { hutk: 'hutk123', pageUri: valid.pageUri, pageName: 'Consulting' },
+  };
+  for (const p of [plain, hinted]) {
+    assert.equal(JSON.stringify({ fields: p.fields, context: p.context }), JSON.stringify(snapshot));
+  }
+  assert.equal(JSON.stringify({ ...hinted, submittedAt: '' }), JSON.stringify({ ...plain, submittedAt: '' }));
 });
 
 test('no role: jobtitle is not sent and the row stores null', async () => {
@@ -333,6 +421,37 @@ test('audit columns missing: the save is retried once without them, so the lead 
   assert.ok(!('audit_score' in h.saved[0]));
   assert.equal(h.saved[0].email, valid.email);
   assert.deepEqual(h.notified[0].audit, audit);
+});
+
+test('audit columns missing: the retried row still carries the referrer and source consulting', async () => {
+  const h = harness({
+    save: (row) => {
+      if ('audit_score' in row) throw new Error("Could not find the 'audit_band' column of 'contact_submissions' in the schema cache");
+    },
+  });
+  const res = await handleInquiry({ ...valid, audit, from: 'self-audit' }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved.length, 1);
+  assert.ok(!('audit_score' in h.saved[0]));
+  assert.equal(h.saved[0].referrer, 'self-audit');
+  assert.equal(h.saved[0].source, 'consulting');
+});
+
+test('a malformed site origin costs only the hint, never the lead', async () => {
+  assert.equal(resolveReferrer({ referrer: 'https://persistentmomentum.com/news/x', siteOrigin: '' }), 'direct');
+  assert.equal(resolveReferrer({ from: 'article', referrer: 'https://persistentmomentum.com/', siteOrigin: '' }), 'article');
+  const h = harness();
+  h.deps.siteOrigin = '';
+  const res = await handleInquiry({ ...valid, referrer: 'https://persistentmomentum.com/news/x' }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved[0].referrer, 'direct');
+  assert.equal(h.saved[0].source, 'consulting');
+});
+
+test('same-site is judged by host and port, so a non-localhost address still maps articles', () => {
+  const site = 'https://100.64.0.1:3000';
+  assert.equal(resolveReferrer({ referrer: 'http://100.64.0.1:3000/news/a-story', siteOrigin: site }), 'article');
+  assert.equal(resolveReferrer({ referrer: 'http://localhost:3000/news/a-story', siteOrigin: site }), 'external');
 });
 
 test('with an audit, a save error that is not a missing column is not retried (it may have committed)', async () => {

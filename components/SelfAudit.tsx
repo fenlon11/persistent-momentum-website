@@ -115,7 +115,7 @@ export default function SelfAudit() {
           </p>
         )}
         <a
-          href="/consulting"
+          href="/consulting?from=self-audit"
           onClick={carryScore}
           className="inline-block px-6 py-3 font-semibold"
           style={{ background: 'var(--color-primary)', color: 'var(--color-glow-white)', borderRadius: 'var(--radius)' }}

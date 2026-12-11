@@ -93,7 +93,7 @@ test('/self-audit renders the h1, all 20 questions and the /consulting CTA', () 
   const h1 = raw.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   assert.ok(h1, 'no <h1> on /self-audit');
   assert.equal(h1[1].replace(/<[^>]+>/g, '').trim(), 'Where Your Week Goes');
-  assert.match(raw, /<a[^>]*href="\/consulting"[^>]*>Bring your score to a 20-minute intro call<\/a>/);
+  assert.match(raw, /<a[^>]*href="\/consulting\?from=self-audit"[^>]*>Bring your score to a 20-minute intro call<\/a>/);
   assert.equal((raw.match(/<fieldset/g) ?? []).length, 20);
   // No <form> in the audit itself, so nothing (HubSpot collected forms included) can submit it.
   const main = raw.slice(raw.indexOf('<main'), raw.indexOf('<footer'));

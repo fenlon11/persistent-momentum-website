@@ -16,10 +16,11 @@ import {
   type Audit,
 } from '@/lib/consulting';
 import { AUDIT_STORAGE_KEY } from '@/lib/self-audit';
+import { previousPath } from '@/components/PreviousPath';
 
 // Consulting inquiry form (fenlon11/pmOS#683). Posts to /api/consulting, which validates with the
 // same schema.
-const formSchema = inquirySchema.omit({ pageUri: true, pageName: true, audit: true });
+const formSchema = inquirySchema.omit({ pageUri: true, pageName: true, audit: true, from: true, referrer: true });
 type FormInput = z.input<typeof formSchema>;
 type FormOutput = z.output<typeof formSchema>;
 
@@ -94,6 +95,18 @@ export default function ConsultingForm() {
     // replaced in another view is never sent stale.
     const stored = readStoredAudit();
     const current = audit && stored && JSON.stringify(stored) === JSON.stringify(audit) ? audit : null;
+    // Origin hints for the saved referrer (fenlon11/pmOS#3655): the link's ?from=, else the page before
+    // this one (in-app navigation leaves document.referrer at the landing page's referrer).
+    const before = previousPath();
+    const from = new URLSearchParams(window.location.search).get('from') ?? undefined;
+    // Origin + path only: the server needs nothing more, and a long query string must not drop the hint.
+    let referrer = before ? window.location.origin + before : undefined;
+    if (!referrer && document.referrer) {
+      try {
+        const landed = new URL(document.referrer);
+        referrer = landed.origin + landed.pathname;
+      } catch {}
+    }
     try {
       const response = await fetch('/api/consulting', {
         method: 'POST',
@@ -102,6 +115,8 @@ export default function ConsultingForm() {
           ...data,
           pageUri: window.location.href,
           pageName: document.title,
+          from,
+          referrer,
           ...(current && { audit: current }),
         }),
       });

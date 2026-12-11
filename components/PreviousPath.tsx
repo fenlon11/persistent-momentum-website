@@ -19,8 +19,13 @@ export default function PreviousPath() {
   const pathname = usePathname();
   useEffect(() => {
     // popstate fires before the router re-renders, so the next pathname change knows it was Back/Forward.
+    // A hash-only Back/Forward keeps the pathname, so it marks nothing. usePathname() is decoded.
     const onPop = () => {
-      popTarget = window.location.pathname;
+      let path = window.location.pathname;
+      try {
+        path = decodeURI(path);
+      } catch {}
+      popTarget = path === current ? null : path;
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);

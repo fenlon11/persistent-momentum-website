@@ -61,8 +61,9 @@ export async function POST(request: NextRequest) {
     notify,
     allow: () => allow(ip),
     // The host the browser asked for: behind a proxy or `next start` on another address, nextUrl.origin can
-    // read localhost while the page (and its referrer) is on the real host.
-    siteOrigin: `https://${request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? request.nextUrl.host}`,
+    // read localhost while the page (and its referrer) is on the real host. A proxy chain lists hosts; the
+    // first is the client's.
+    siteOrigin: `https://${(request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? request.nextUrl.host).split(',')[0].trim()}`,
   });
   return NextResponse.json(result.body, { status: result.status });
 }

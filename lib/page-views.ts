@@ -3,10 +3,10 @@
 // Nothing about the visitor is kept beyond the path and whether the page was a landing.
 
 const COUNTABLE_HOSTS = new Set(['persistentmomentum.com', 'www.persistentmomentum.com']);
-// `bot` not followed by a letter (Googlebot, bingbot, AhrefsBot, Pingdom.com_bot_version, bot.html), so it no
-// longer fires inside a word; the CUBOT phone brand is removed first (fenlon11/pmOS#3723). No lookbehind: this
+// `bot`/`bots` not followed by a letter (Googlebot, bingbot, AhrefsBot, Pingdom.com_bot_version, bot.html,
+// yandex.com/bots), so it no longer fires inside a word; the CUBOT phone brand is removed first (fenlon11/pmOS#3723). No lookbehind: this
 // ships to the browser through PageViewBeacon and Safari < 16.4 cannot parse one.
-const BOT_RE = /bot(?![a-z])|botify|crawl|spider|slurp|headless|lighthouse/i;
+const BOT_RE = /bots?(?![a-z])|botify|crawl|spider|slurp|headless|lighthouse/i;
 const CUBOT_RE = /\bcubot/gi;
 const MAX_BODY_BYTES = 1024;
 const MAX_PATH = 120;
@@ -58,9 +58,8 @@ export function declaresOversizedBody(contentLength: string | null | undefined):
 }
 
 /**
- * Reads a request body as text, giving up (null) once it passes 1 KB, so an unsized (chunked) body is never
- * read in full (fenlon11/pmOS#3723). A missing Content-Length alone is not refused: whether every browser and
- * proxy hop forwards one for a beacon is unproven, and refusing it could silently stop all counting.
+ * Reads a request body as text, giving up (null) once it passes 1 KB, so a body larger than its declared
+ * Content-Length is never read in full (fenlon11/pmOS#3723).
  */
 export async function readCappedBody(body: ReadableStream<Uint8Array> | null): Promise<string | null> {
   if (!body) return '';
@@ -145,4 +144,32 @@ export async function handlePageView(
     log('page view may not be counted:', err instanceof Error ? err.message : err);
   }
   return { status: 204 };
+}
+
+/**
+ * The whole `/api/pv` POST (app/api/pv/route.ts is the Next wrapper). A request with no Content-Length (a
+ * chunked body; sendBeacon always declares one) or a declared one over 1 KB is refused unread; any body is
+ * read through the 1 KB cap. Always 204, no body (fenlon11/pmOS#3723).
+ */
+export async function handlePageViewRequest(
+  request: Request,
+  bump: Bump,
+  log: (...args: unknown[]) => void = console.error,
+): Promise<Response> {
+  const contentLength = request.headers.get('content-length');
+  if (contentLength == null || declaresOversizedBody(contentLength)) return new Response(null, { status: 204 });
+  const body = await readCappedBody(request.body);
+  if (body === null) return new Response(null, { status: 204 });
+  await handlePageView(
+    {
+      host: request.headers.get('host'),
+      userAgent: request.headers.get('user-agent'),
+      body,
+      secFetchSite: request.headers.get('sec-fetch-site'),
+      origin: request.headers.get('origin'),
+    },
+    bump,
+    log,
+  );
+  return new Response(null, { status: 204 });
 }

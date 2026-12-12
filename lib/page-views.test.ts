@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  declaresOversizedBody, handlePageView, isBot, isCountableHost, isLandingNavigation, isSameOriginRequest,
+  declaresOversizedBody, handlePageView, handlePageViewRequest, isBot, isCountableHost, isLandingNavigation, isSameOriginRequest,
   normalizePath, readCappedBody, sendsFetchMetadata,
 } from './page-views.ts';
 
@@ -134,6 +134,8 @@ test('isBot drops crawler tokens but counts the CUBOT phone brand', () => {
     'Lighthouse',
     'Pingdom.com_bot_version_1.4_(http://www.pingdom.com/)',
     'Mozilla/5.0 (compatible; botify; http://botify.com)',
+    'Mozilla/5.0 (compatible; YandexImages/3.0; +http://yandex.com/bots)',
+    'Mozilla/5.0 (compatible; YandexMetrika/2.0; +http://yandex.com/bots)',
   ]) {
     assert.equal(isBot(ua), true, ua);
   }
@@ -210,4 +212,31 @@ test('normalizePath refuses the /other over-cap bucket', () => {
   assert.equal(normalizePath('/other'), null);
   assert.equal(normalizePath('/OTHER/'), null);
   assert.equal(normalizePath('/others'), '/others');
+});
+
+function pvRequest(body: string, headers: Record<string, string>) {
+  return new Request(`https://${HOST}/api/pv`, {
+    method: 'POST',
+    body,
+    headers: { host: HOST, 'user-agent': CHROME_120, 'sec-fetch-site': 'same-origin', ...headers },
+  });
+}
+
+test('handlePageViewRequest (the /api/pv route): no Content-Length -> 204, bump not called', async () => {
+  const r = recorder();
+  const body = '{"path":"/x3","entry":true}';
+  const noLength = pvRequest(body, {});
+  assert.equal(noLength.headers.get('content-length'), null);
+  const res = await handlePageViewRequest(noLength, r.bump);
+  assert.equal(res.status, 204);
+  assert.equal(await res.text(), '');
+  assert.deepEqual(r.calls, []);
+  for (const len of ['1025', 'abc']) {
+    assert.equal((await handlePageViewRequest(pvRequest(body, { 'content-length': len }), r.bump)).status, 204, len);
+  }
+  assert.equal((await handlePageViewRequest(pvRequest('x'.repeat(2000), { 'content-length': '27' }), r.bump, () => {})).status, 204);
+  assert.deepEqual(r.calls, []);
+  const ok = await handlePageViewRequest(pvRequest(body, { 'content-length': String(body.length) }), r.bump);
+  assert.equal(ok.status, 204);
+  assert.deepEqual(r.calls, [['/x3', true]]);
 });

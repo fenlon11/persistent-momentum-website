@@ -1,10 +1,15 @@
 // Page-view counter logic (fenlon11/pmOS#3665). Run with `npm test`; `bump` is stubbed, no database.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handlePageView, isBot, isCountableHost, isSameOriginRequest, normalizePath } from './page-views.ts';
+import {
+  handlePageView, isAcceptableContentLength, isBot, isCountableHost, isLandingNavigation, isSameOriginRequest,
+  normalizePath, sendsFetchMetadata,
+} from './page-views.ts';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
 const HOST = 'persistentmomentum.com';
+const SAME = { secFetchSite: 'same-origin' };
+const OLD_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.77 Safari/537.36';
 
 test('normalizePath strips query/hash, lowercases, drops trailing slash, keeps /', () => {
   assert.equal(normalizePath('/'), '/');
@@ -47,8 +52,8 @@ function recorder(impl: () => Promise<void> = async () => {}) {
 
 test('handlePageView counts a production view, with entry only when sent true', async () => {
   const r = recorder();
-  assert.deepEqual(await handlePageView({ host: HOST, userAgent: UA, body: '{"path":"/news/x/","entry":true}' }, r.bump), { status: 204 });
-  assert.deepEqual(await handlePageView({ host: HOST, userAgent: UA, body: { path: '/', entry: 'yes' } }, r.bump), { status: 204 });
+  assert.deepEqual(await handlePageView({ host: HOST, userAgent: UA, body: '{"path":"/news/x/","entry":true}', ...SAME }, r.bump), { status: 204 });
+  assert.deepEqual(await handlePageView({ host: HOST, userAgent: UA, body: { path: '/', entry: 'yes' }, ...SAME }, r.bump), { status: 204 });
   assert.deepEqual(r.calls, [['/news/x', true], ['/', false]]);
 });
 
@@ -73,7 +78,7 @@ test('handlePageView never calls bump for a preview host, localhost, a bot or a 
 test('handlePageView returns 204 and logs once when bump rejects (e.g. function not there yet)', async () => {
   const logged: unknown[][] = [];
   const r = recorder(() => Promise.reject(new Error('function public.bump_site_page_view does not exist')));
-  const res = await handlePageView({ host: HOST, userAgent: UA, body: '{"path":"/"}' }, r.bump, (...a) => logged.push(a));
+  const res = await handlePageView({ host: HOST, userAgent: UA, body: '{"path":"/"}', ...SAME }, r.bump, (...a) => logged.push(a));
   assert.deepEqual(res, { status: 204 });
   assert.equal(r.calls.length, 1);
   assert.equal(logged.length, 1);
@@ -83,7 +88,7 @@ test('handlePageView returns 204 and logs once when bump rejects (e.g. function 
 test('handlePageView returns 204 when bump hangs past the timeout', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const logged: unknown[][] = [];
-  const pending = handlePageView({ host: HOST, userAgent: UA, body: '{"path":"/"}' }, () => new Promise(() => {}), (...a) => logged.push(a));
+  const pending = handlePageView({ host: HOST, userAgent: UA, body: '{"path":"/"}', ...SAME }, () => new Promise(() => {}), (...a) => logged.push(a));
   t.mock.timers.tick(1500);
   assert.deepEqual(await pending, { status: 204 });
   assert.match(String(logged[0][1]), /timed out/);
@@ -112,6 +117,79 @@ test('handlePageView skips bump for a cross-site beacon and still returns 204', 
   }
   assert.deepEqual(r.calls, []);
   await handlePageView({ host: HOST, userAgent: UA, body, secFetchSite: 'same-origin', origin: `https://${HOST}` }, r.bump);
-  await handlePageView({ host: HOST, userAgent: UA, body }, r.bump);
+  await handlePageView({ host: HOST, userAgent: OLD_UA, body }, r.bump);
   assert.deepEqual(r.calls, [['/x1', false], ['/x1', false]]);
+});
+
+// fenlon11/pmOS#3723 count-integrity hardening.
+const CHROME_120 = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+test('isBot drops crawler tokens but counts the CUBOT phone brand', () => {
+  for (const ua of [
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
+    'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)',
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse',
+    'Lighthouse',
+  ]) {
+    assert.equal(isBot(ua), true, ua);
+  }
+  for (const ua of [
+    'Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 9; CUBOT_X19 Build/PPR1.180610.011) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (Linux; Android 12; Cubot Note 30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+  ]) {
+    assert.equal(isBot(ua), false, ua);
+  }
+});
+
+test('sendsFetchMetadata: Chrome >= 76, Firefox >= 90, Safari >= 16.4 only', () => {
+  for (const ua of [CHROME_120, UA,
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/76.0.3809.100 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:121.0) Gecko/20100101 Firefox/121.0',
+    'Mozilla/5.0 (Windows NT 10.0; rv:90.0) Gecko/20100101 Firefox/90.0',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 16_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.4 Mobile/15E148 Safari/604.1',
+  ]) {
+    assert.equal(sendsFetchMetadata(ua), true, ua);
+  }
+  for (const ua of [OLD_UA,
+    'Mozilla/5.0 (Windows NT 10.0; rv:89.0) Gecko/20100101 Firefox/89.0',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Safari/605.1.15',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15',
+    'curl/8.4.0', '', null,
+  ]) {
+    assert.equal(sendsFetchMetadata(ua), false, String(ua));
+  }
+});
+
+test('handlePageView: header-less request drops for a modern UA, counts for an old one, same-origin counts', async () => {
+  const r = recorder();
+  const body = '{"path":"/x2"}';
+  await handlePageView({ host: HOST, userAgent: CHROME_120, body }, r.bump);
+  await handlePageView({ host: HOST, userAgent: UA, body }, r.bump);
+  assert.deepEqual(r.calls, []);
+  await handlePageView({ host: HOST, userAgent: OLD_UA, body }, r.bump);
+  await handlePageView({ host: HOST, userAgent: CHROME_120, body, secFetchSite: 'same-origin' }, r.bump);
+  await handlePageView({ host: HOST, userAgent: 'Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', body, ...SAME }, r.bump);
+  assert.deepEqual(r.calls, [['/x2', false], ['/x2', false], ['/x2', false]]);
+});
+
+test('isAcceptableContentLength refuses a missing (chunked), empty, malformed or over-1 KB length', () => {
+  for (const v of [null, undefined, '', ' ', 'abc', '-1', '1.5', '1025', '99999']) assert.equal(isAcceptableContentLength(v), false, String(v));
+  for (const v of ['0', '27', '1024']) assert.equal(isAcceptableContentLength(v), true, v);
+});
+
+test('isLandingNavigation: reload and back_forward are never landings', () => {
+  assert.equal(isLandingNavigation('navigate', false), true);
+  assert.equal(isLandingNavigation(undefined, false), true);
+  assert.equal(isLandingNavigation('reload', false), false);
+  assert.equal(isLandingNavigation('back_forward', false), false);
+  assert.equal(isLandingNavigation('navigate', true), false);
+});
+
+test('normalizePath refuses the /other over-cap bucket', () => {
+  assert.equal(normalizePath('/other'), null);
+  assert.equal(normalizePath('/OTHER/'), null);
+  assert.equal(normalizePath('/others'), '/others');
 });

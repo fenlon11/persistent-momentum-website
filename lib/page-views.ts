@@ -3,7 +3,10 @@
 // Nothing about the visitor is kept beyond the path and whether the page was a landing.
 
 const COUNTABLE_HOSTS = new Set(['persistentmomentum.com', 'www.persistentmomentum.com']);
-const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse/i;
+// `bot` only at the end of a token (Googlebot, bingbot, AhrefsBot, bot.html), never inside one, and not the
+// CUBOT phone brand, which a substring match used to drop (fenlon11/pmOS#3723).
+const BOT_RE = /(?<!cu)bot\b|crawl|spider|slurp|headless|lighthouse/i;
+const MAX_BODY_BYTES = 1024;
 const MAX_PATH = 120;
 const BUMP_TIMEOUT_MS = 1500;
 
@@ -12,6 +15,8 @@ export function normalizePath(raw: unknown): string | null {
   let p = raw.split(/[?#]/, 1)[0].toLowerCase();
   if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
   if (p.length > MAX_PATH || !/^[a-z0-9/_.-]+$/.test(p)) return null;
+  // '/other' is the over-cap bucket bump_site_page_view keys off; a posted '/other' would end per-path counting for the day.
+  if (p === '/other') return null;
   if (p === '/api' || p.startsWith('/api/') || p.startsWith('/_next/') || p.startsWith('/dashboard')) return null;
   return p;
 }
@@ -43,6 +48,38 @@ export function isSameOriginRequest(secFetchSite: string | null | undefined, ori
   return true;
 }
 
+/** The route reads the body only when it declares a size of at most 1 KB; a chunked body has no Content-Length. */
+export function isAcceptableContentLength(contentLength: string | null | undefined): boolean {
+  if (contentLength == null || contentLength.trim() === '') return false;
+  const n = Number(contentLength);
+  return Number.isInteger(n) && n >= 0 && n <= MAX_BODY_BYTES;
+}
+
+/**
+ * True when the UA claims a browser that sends `Sec-Fetch-Site` on every request (Chrome >= 76,
+ * Firefox >= 90, Safari >= 16.4), so a request from it with neither that header nor `Origin` is not
+ * from that browser (fenlon11/pmOS#3723: a curl loop with a browser UA).
+ */
+export function sendsFetchMetadata(userAgent: string | null | undefined): boolean {
+  if (!userAgent) return false;
+  const chrome = /\bChrome\/(\d+)/.exec(userAgent);
+  if (chrome) return Number(chrome[1]) >= 76;
+  const firefox = /\bFirefox\/(\d+)/.exec(userAgent);
+  if (firefox) return Number(firefox[1]) >= 90;
+  const safari = /\bVersion\/(\d+)(?:\.(\d+))?.*\bSafari\//.exec(userAgent);
+  if (safari) {
+    const major = Number(safari[1]);
+    const minor = Number(safari[2] ?? 0);
+    return major > 16 || (major === 16 && minor >= 4);
+  }
+  return false;
+}
+
+/** The first page of a tab's load is a landing unless it is a reload or back/forward load (both keep the old referrer) or came from our own pages. */
+export function isLandingNavigation(navType: string | undefined, internalReferrer: boolean): boolean {
+  return navType !== 'reload' && navType !== 'back_forward' && !internalReferrer;
+}
+
 export type Bump = (path: string, entry: boolean) => Promise<void>;
 
 /** Counts one view when the host, UA, request origin and path allow it. Always resolves to 204; never throws. */
@@ -60,6 +97,7 @@ export async function handlePageView(
   try {
     if (!isCountableHost(req.host) || isBot(req.userAgent)) return { status: 204 };
     if (!isSameOriginRequest(req.secFetchSite, req.origin)) return { status: 204 };
+    if (!req.secFetchSite && !req.origin && sendsFetchMetadata(req.userAgent)) return { status: 204 };
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const path = normalizePath(body?.path);
     if (!path) return { status: 204 };

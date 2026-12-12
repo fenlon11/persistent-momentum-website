@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabasePlatform, isPlatformConfigured } from '@/lib/supabase-platform';
+import { latestByPostAndPlatform, snapshotForPost } from '@/lib/marketing-perf';
 
 export async function GET(request: NextRequest) {
   const cookieStore = await cookies();
@@ -62,6 +63,7 @@ export async function GET(request: NextRequest) {
     const postIds = postList.map(p => p.id);
     let performanceData: Array<{
       content_queue_id: string;
+      platform: string | null;
       views: number;
       likes: number;
       comments: number;
@@ -76,23 +78,18 @@ export async function GET(request: NextRequest) {
       // Get latest performance snapshot per post
       const { data: perf } = await supabasePlatform
         .from('ame_content_performance')
-        .select('content_queue_id, views, likes, comments, shares, saves, reach, performance_score, measured_at')
+        .select('content_queue_id, platform, views, likes, comments, shares, saves, reach, performance_score, measured_at')
         .in('content_queue_id', postIds)
         .order('measured_at', { ascending: false });
       performanceData = perf || [];
     }
 
-    // Dedupe: keep latest measurement per post
-    const latestPerf = new Map<string, typeof performanceData[0]>();
-    for (const p of performanceData) {
-      if (!latestPerf.has(p.content_queue_id)) {
-        latestPerf.set(p.content_queue_id, p);
-      }
-    }
+    // Dedupe: keep latest measurement per (post, platform); a post shows its own platform's numbers
+    const latestPerf = latestByPostAndPlatform(performanceData);
 
     // Merge posts with their performance
     const enrichedPosts = postList.map(post => {
-      const perf = latestPerf.get(post.id);
+      const perf = snapshotForPost(latestPerf, post);
       return {
         id: post.id,
         content_type: post.content_type,

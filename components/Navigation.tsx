@@ -30,6 +30,7 @@ export default function Navigation() {
   return (
     <nav
       aria-label="Primary"
+      data-print="hide"
       className="sticky top-0 z-50"
       style={{
         background: 'rgba(255, 255, 255, 0.92)',

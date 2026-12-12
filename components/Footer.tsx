@@ -37,6 +37,7 @@ export default function Footer() {
 
   return (
     <footer
+      data-print="hide"
       style={{
         background:
           'linear-gradient(160deg, var(--color-navy) 0%, var(--color-navy-2) 100%)',

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ANSWERS, MAX_ANSWER, QUESTIONS, scoreAudit, toStoredAudit } from './self-audit.ts';
+import { ANSWERS, MAX_ANSWER, QUESTIONS, printSummary, scoreAudit, toStoredAudit } from './self-audit.ts';
 import { auditSchema } from './consulting.ts';
 
 const fill = (value: number) => Object.fromEntries(QUESTIONS.map((q) => [q.id, value]));
@@ -73,6 +73,21 @@ test('the stored audit round-trips from scoreAudit through JSON and the inquiry 
   assert.ok(parsed.success);
   assert.deepEqual(parsed.data, stored);
   for (const v of [0, 3]) assert.ok(auditSchema.safeParse(toStoredAudit(scoreAudit(fill(v)))).success);
+});
+
+test('printSummary: title + date, score, band, the three jobs in rank order, CTA with the URL (fenlon11/pmOS#3801)', () => {
+  const answers = { ...fill(1), collections: 3, invoicing: 2, 'data-entry': 2, renewals: 2 };
+  const lines = printSummary(scoreAudit(answers), '12/12/2026');
+  assert.deepEqual(lines, [
+    'Where Your Week Goes — Persistent Momentum · 12/12/2026',
+    '25 out of 60',
+    'A steady share of your week runs by hand',
+    '1. Collections',
+    '2. Invoicing',
+    '3. Data entry between tools',
+    'Bring your score to a 20-minute intro call: persistentmomentum.com/consulting',
+  ]);
+  assert.match(lines.at(-1)!, /persistentmomentum\.com\/consulting/);
 });
 
 // Rendered-text rules on the prerendered page.

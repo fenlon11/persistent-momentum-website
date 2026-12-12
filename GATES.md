@@ -7,9 +7,9 @@
 - [x] G2: Production build succeeds
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=build
   EXPECT: REPO CHECK PASS
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3803; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=68086919bcba08494e618f9f5ff8219055aec68df0fbb60cd97245d37c8a2ed5; output-bytes=118
-- [ ] G3: Reviewer confirms the CLAUDE.md "Two Supabase projects" section matches `lib/supabase.ts` and the env names it reads (manual gate)
-  EVIDENCE: pending
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3803; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=b883386157dc73352c1ae3fe57aaf864333f2d6ec1368a89be3e8456e1cd9752; output-bytes=118
+- [x] G3: Reviewer confirms the CLAUDE.md "Two Supabase projects" section matches `lib/supabase.ts` and the env names it reads (manual gate)
+  EVIDENCE: reviewer 2026-12-12 lane 2: lib/supabase.ts reads NEXT_PUBLIC_SUPABASE_URL/NEXT_PUBLIC_SUPABASE_ANON_KEY/SUPABASE_SERVICE_ROLE_KEY as the new section says; supabaseAdmin consumers are app/api/{contact,consulting,newsletter,pv}/route.ts, matching its list; klrr read today: contact_submissions (referrer, audit_score), newsletter_signups, bump_site_page_view all exist; production write to klrr proven by #3655 PM2 row 3cb68e96 (2026-12-11); config/supabase-projects.json maps this repo to klrr
 
 ## Post-merge checks
 - PM1: On production, open `/consulting?from=self-audit`; the address bar drops `from` after load and a consulting submit still records `self-audit` (a test inquiry, deleted after).

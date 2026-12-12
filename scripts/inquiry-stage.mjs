@@ -30,6 +30,8 @@ const db = createClient(url, key, { auth: { persistSession: false } });
 const LIST_COLUMNS = 'id, created_at, company, referrer, stage, stage_changed_at';
 const PAGE = 1000;
 
+// process.exit() can drop piped stdout on macOS (pipe writes are async there), so the success paths
+// set no exit and let the script end; fail() writes one short stderr line before exiting.
 function fail(message) {
   console.error(`inquiry-stage: ${message}`);
   process.exit(1);
@@ -53,20 +55,22 @@ async function allRows(columns) {
 
 if ('list' in args) {
   const rows = await allRows(LIST_COLUMNS);
-  for (const row of rows) console.log(formatListLine(row));
-  if (rows.length === 0) console.log('(no inquiries)');
-  process.exit(0);
+  console.log(rows.length === 0 ? '(no inquiries)' : rows.map(formatListLine).join('\n'));
+} else {
+  await setStage(args);
 }
 
-const matches = matchPrefix((await allRows('id')).map((r) => r.id), args.id);
-if (matches.length === 0) fail(`no inquiry id starts with ${args.id}; nothing changed`);
-if (matches.length > 1) fail(`${matches.length} inquiries start with ${args.id}; use a longer prefix; nothing changed`);
+async function setStage({ id, stage }) {
+  const matches = matchPrefix((await allRows('id')).map((r) => r.id), id);
+  if (matches.length === 0) fail(`no inquiry id starts with ${id}; nothing changed`);
+  if (matches.length > 1) fail(`${matches.length} inquiries start with ${id}; use a longer prefix; nothing changed`);
 
-const { data, error } = await db
-  .from('contact_submissions')
-  .update({ stage: args.stage, stage_changed_at: new Date().toISOString() })
-  .eq('id', matches[0])
-  .select(LIST_COLUMNS)
-  .single();
-if (error) fail(`update failed: ${error.message}`);
-console.log(formatListLine(data));
+  const { data, error } = await db
+    .from('contact_submissions')
+    .update({ stage, stage_changed_at: new Date().toISOString() })
+    .eq('id', matches[0])
+    .select(LIST_COLUMNS)
+    .single();
+  if (error) fail(`update failed: ${error.message}`);
+  console.log(formatListLine(data));
+}

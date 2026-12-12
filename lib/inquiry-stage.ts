@@ -37,12 +37,16 @@ export function matchPrefix(ids: string[], prefix: string): string[] {
   return ids.filter((id) => id.toLowerCase().startsWith(p));
 }
 
+// Company is free text from a public form: control characters (e.g. ANSI escapes) are dropped so a row
+// cannot rewrite the operator's terminal.
+const printable = (value: string | null | undefined) => (value || '').replace(/[\x00-\x1f\x7f]/g, '') || '-';
+
 export function formatListLine(row: StageRow): string {
   return [
     row.id.slice(0, 8),
     row.created_at.slice(0, 10),
-    row.company || '-',
-    row.referrer || '-',
+    printable(row.company),
+    printable(row.referrer),
     effectiveStage(row),
     row.stage_changed_at || '-',
   ].join('  ');

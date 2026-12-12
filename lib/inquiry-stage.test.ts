@@ -50,3 +50,8 @@ test('formatListLine carries id prefix, date, company, referrer, stage, changed-
   const moved = formatListLine({ ...row, stage: 'call_booked', stage_changed_at: '2026-12-13T09:00:00+00:00' });
   assert.equal(moved, '3f2a9c1e  2026-12-12  Acme Plumbing  self-audit  call_booked  2026-12-13T09:00:00+00:00');
 });
+
+test('formatListLine drops control characters from company and referrer', () => {
+  const line = formatListLine({ id: ID, created_at: '2026-12-12T00:00:00Z', company: 'Acme\x1b[2K\r\nX', referrer: '\x07' });
+  assert.equal(line, '3f2a9c1e  2026-12-12  Acme[2KX  -  new  -');
+});

@@ -3,9 +3,11 @@
 // Nothing about the visitor is kept beyond the path and whether the page was a landing.
 
 const COUNTABLE_HOSTS = new Set(['persistentmomentum.com', 'www.persistentmomentum.com']);
-// `bot` only at the end of a token (Googlebot, bingbot, AhrefsBot, bot.html), never inside one, and not the
-// CUBOT phone brand, which a substring match used to drop (fenlon11/pmOS#3723).
-const BOT_RE = /(?<!cu)bot\b|crawl|spider|slurp|headless|lighthouse/i;
+// `bot` not followed by a letter (Googlebot, bingbot, AhrefsBot, Pingdom.com_bot_version, bot.html), so it no
+// longer fires inside a word; the CUBOT phone brand is removed first (fenlon11/pmOS#3723). No lookbehind: this
+// ships to the browser through PageViewBeacon and Safari < 16.4 cannot parse one.
+const BOT_RE = /bot(?![a-z])|botify|crawl|spider|slurp|headless|lighthouse/i;
+const CUBOT_RE = /\bcubot/gi;
 const MAX_BODY_BYTES = 1024;
 const MAX_PATH = 120;
 const BUMP_TIMEOUT_MS = 1500;
@@ -27,7 +29,7 @@ export function isCountableHost(host: string | null | undefined): boolean {
 }
 
 export function isBot(userAgent: string | null | undefined): boolean {
-  return !userAgent || BOT_RE.test(userAgent);
+  return !userAgent || BOT_RE.test(userAgent.replace(CUBOT_RE, ''));
 }
 
 /**
@@ -48,11 +50,44 @@ export function isSameOriginRequest(secFetchSite: string | null | undefined, ori
   return true;
 }
 
-/** The route reads the body only when it declares a size of at most 1 KB; a chunked body has no Content-Length. */
-export function isAcceptableContentLength(contentLength: string | null | undefined): boolean {
-  if (contentLength == null || contentLength.trim() === '') return false;
+/** True when the request declares a body over 1 KB (or a malformed length); the route refuses it unread. */
+export function declaresOversizedBody(contentLength: string | null | undefined): boolean {
+  if (contentLength == null) return false;
   const n = Number(contentLength);
-  return Number.isInteger(n) && n >= 0 && n <= MAX_BODY_BYTES;
+  return contentLength.trim() === '' || !Number.isInteger(n) || n < 0 || n > MAX_BODY_BYTES;
+}
+
+/**
+ * Reads a request body as text, giving up (null) once it passes 1 KB, so an unsized (chunked) body is never
+ * read in full (fenlon11/pmOS#3723). A missing Content-Length alone is not refused: whether every browser and
+ * proxy hop forwards one for a beacon is unproven, and refusing it could silently stop all counting.
+ */
+export async function readCappedBody(body: ReadableStream<Uint8Array> | null): Promise<string | null> {
+  if (!body) return '';
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 /**

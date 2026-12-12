@@ -24,8 +24,9 @@ export default function PageViewBeacon() {
 
   useEffect(() => {
     try {
-      // app/not-found.tsx marks a 404 render; a mistyped URL is not a page view (fenlon11/pmOS#3723).
-      if (document.querySelector('[data-pv-skip]')) return;
+      // app/not-found.tsx marks a 404 render; a mistyped URL is not a page view (fenlon11/pmOS#3723). A 404
+      // landing still spends the tab's first page, so the next page is not counted as the landing.
+      const skip = document.querySelector('[data-pv-skip]') !== null;
       let entry = false;
       if (!firstSent) {
         firstSent = true;
@@ -33,6 +34,7 @@ export default function PageViewBeacon() {
         const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
         entry = isLandingNavigation(nav?.type, isInternalReferrer(document.referrer));
       }
+      if (skip) return;
       const body = JSON.stringify({ path: pathname, entry });
       if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon('/api/pv', body)) return;
       fetch('/api/pv', { method: 'POST', body, keepalive: true }).catch(() => {});

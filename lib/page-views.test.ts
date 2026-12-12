@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  handlePageView, isAcceptableContentLength, isBot, isCountableHost, isLandingNavigation, isSameOriginRequest,
-  normalizePath, sendsFetchMetadata,
+  declaresOversizedBody, handlePageView, isBot, isCountableHost, isLandingNavigation, isSameOriginRequest,
+  normalizePath, readCappedBody, sendsFetchMetadata,
 } from './page-views.ts';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
@@ -65,10 +65,10 @@ test('handlePageView never calls bump for a preview host, localhost, a bot or a 
     { host: 'localhost:3000', userAgent: UA, body },
     { host: HOST, userAgent: 'Googlebot/2.1', body },
     { host: HOST, userAgent: '', body },
-    { host: HOST, userAgent: UA, body: '{"path":"/api/pv"}' },
-    { host: HOST, userAgent: UA, body: '{"path":"/dashboard"}' },
-    { host: HOST, userAgent: UA, body: 'not json' },
-    { host: HOST, userAgent: UA, body: '' },
+    { host: HOST, userAgent: UA, body: '{"path":"/api/pv"}', ...SAME },
+    { host: HOST, userAgent: UA, body: '{"path":"/dashboard"}', ...SAME },
+    { host: HOST, userAgent: UA, body: 'not json', ...SAME },
+    { host: HOST, userAgent: UA, body: '', ...SAME },
   ]) {
     assert.deepEqual(await handlePageView(req, r.bump, () => {}), { status: 204 });
   }
@@ -132,6 +132,8 @@ test('isBot drops crawler tokens but counts the CUBOT phone brand', () => {
     'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0.0.0 Safari/537.36',
     'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse',
     'Lighthouse',
+    'Pingdom.com_bot_version_1.4_(http://www.pingdom.com/)',
+    'Mozilla/5.0 (compatible; botify; http://botify.com)',
   ]) {
     assert.equal(isBot(ua), true, ua);
   }
@@ -175,9 +177,25 @@ test('handlePageView: header-less request drops for a modern UA, counts for an o
   assert.deepEqual(r.calls, [['/x2', false], ['/x2', false], ['/x2', false]]);
 });
 
-test('isAcceptableContentLength refuses a missing (chunked), empty, malformed or over-1 KB length', () => {
-  for (const v of [null, undefined, '', ' ', 'abc', '-1', '1.5', '1025', '99999']) assert.equal(isAcceptableContentLength(v), false, String(v));
-  for (const v of ['0', '27', '1024']) assert.equal(isAcceptableContentLength(v), true, v);
+test('declaresOversizedBody refuses an over-1 KB or malformed length, allows a missing or small one', () => {
+  for (const v of ['', ' ', 'abc', '-1', '1.5', '1025', '99999']) assert.equal(declaresOversizedBody(v), true, v);
+  for (const v of [null, undefined, '0', '27', '1024']) assert.equal(declaresOversizedBody(v), false, String(v));
+});
+
+function streamOf(...parts: string[]) {
+  const enc = new TextEncoder();
+  return new ReadableStream<Uint8Array>({ start(c) { for (const p of parts) c.enqueue(enc.encode(p)); c.close(); } });
+}
+
+test('readCappedBody: an unsized body past 1 KB is refused without being read in full, a small one is read', async () => {
+  let pulled = 0;
+  const endless = new ReadableStream<Uint8Array>({ pull(c) { pulled++; c.enqueue(new Uint8Array(512)); } });
+  assert.equal(await readCappedBody(endless), null);
+  assert.ok(pulled <= 4, `pulled ${pulled} chunks`);
+  assert.equal(await readCappedBody(streamOf('x'.repeat(600), 'y'.repeat(600))), null);
+  assert.equal(await readCappedBody(streamOf('{"path":', '"/"}')), '{"path":"/"}');
+  assert.equal(await readCappedBody(streamOf('a'.repeat(1024))), 'a'.repeat(1024));
+  assert.equal(await readCappedBody(null), '');
 });
 
 test('isLandingNavigation: reload and back_forward are never landings', () => {

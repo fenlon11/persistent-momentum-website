@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
-import { handlePageView, isAcceptableContentLength } from '@/lib/page-views';
+import { declaresOversizedBody, handlePageView, readCappedBody } from '@/lib/page-views';
 
 // First-party page-view counter (fenlon11/pmOS#3665). Always 204, no body, no cookie; logic in lib/page-views.ts.
 async function bump(path: string, entry: boolean) {
@@ -10,9 +10,10 @@ async function bump(path: string, entry: boolean) {
 }
 
 export async function POST(request: NextRequest) {
-  // A real beacon body is well under 1 KB and always sized; refuse a large or unsized (chunked) one before reading it.
-  if (!isAcceptableContentLength(request.headers.get('content-length'))) return new Response(null, { status: 204 });
-  const body = await request.text().catch(() => '');
+  // A real beacon body is well under 1 KB: refuse a declared-large one unread, and stop reading any body past 1 KB.
+  if (declaresOversizedBody(request.headers.get('content-length'))) return new Response(null, { status: 204 });
+  const body = await readCappedBody(request.body);
+  if (body === null) return new Response(null, { status: 204 });
   await handlePageView(
     {
       host: request.headers.get('host'),

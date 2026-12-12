@@ -93,3 +93,19 @@ export type StoredAudit = { total: number; max: number; band: Band['id']; topThr
 export function toStoredAudit(result: AuditResult): StoredAudit {
   return { total: result.total, max: result.max, band: result.band.id, topThree: result.topThree.map((q) => q.job) };
 }
+
+// Print view of the finished result (fenlon11/pmOS#3801): the browser's own print dialog, no PDF
+// library. Lines in print order: title + date, score, band title, the three jobs, then the
+// intro-call line with the URL written out (a printed page has no link to click).
+export const PRINT_TITLE = 'Where Your Week Goes — Persistent Momentum';
+export const PRINT_CTA = 'Bring your score to a 20-minute intro call: persistentmomentum.com/consulting';
+
+export function printSummary(result: AuditResult, date: string): string[] {
+  return [
+    `${PRINT_TITLE} · ${date}`,
+    `${result.total} out of ${result.max}`,
+    result.band.title,
+    ...result.topThree.map((q, i) => `${i + 1}. ${q.job}`),
+    PRINT_CTA,
+  ];
+}

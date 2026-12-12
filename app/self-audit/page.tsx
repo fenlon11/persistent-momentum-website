@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata('/self-audit', {
 export default function SelfAuditPage() {
   return (
     <main>
-      <section className="px-6 pt-16 pb-10 md:pt-24 md:pb-12" style={{ background: 'var(--color-bg)' }}>
+      <section className="px-6 pt-16 pb-10 md:pt-24 md:pb-12" style={{ background: 'var(--color-bg)' }} data-print="hide">
         <div className="max-w-3xl mx-auto">
           <p
             className="text-xs font-semibold uppercase tracking-widest mb-4"

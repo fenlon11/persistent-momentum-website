@@ -214,3 +214,34 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Print (fenlon11/pmOS#3801): [data-print="hide"] never prints (nav, footer, the self-audit intro,
+   questions and buttons); [data-print="only"] prints but is hidden on screen. On /self-audit the
+   result card ([data-print="result"]) prints black on white; anything else at body level that does
+   not hold it (an injected chat widget) is dropped. */
+[data-print='only'] {
+  display: none;
+}
+@media print {
+  [data-print='hide'],
+  body:has([data-print='result']) > :not(:has([data-print='result'])) {
+    display: none !important;
+  }
+  [data-print='only'] {
+    display: block;
+  }
+  main section:has([data-print='result']) {
+    padding: 0 !important;
+  }
+  [data-print='result'],
+  [data-print='result'] * {
+    color: black !important;
+    background: white !important;
+    border-color: black !important;
+  }
+  [data-print='result'] {
+    margin: 0 !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+}

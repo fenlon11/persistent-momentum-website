@@ -2,10 +2,10 @@
 
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { isCountableHost } from '@/lib/page-views';
+import { isCountableHost, isLandingNavigation } from '@/lib/page-views';
 
 // Sends one cookie-free page view per page to /api/pv (fenlon11/pmOS#3665). `entry` is true only for the
-// first page of this tab's load (not a reload) when the visitor arrived from nowhere or another site. Errors are ignored.
+// first page of this tab's load (not a reload or back/forward) when the visitor arrived from nowhere or another site. Errors are ignored.
 let firstSent = false;
 
 // Same origin, or apex <-> www of the production site, is internal navigation, not a landing.
@@ -24,13 +24,17 @@ export default function PageViewBeacon() {
 
   useEffect(() => {
     try {
+      // app/not-found.tsx marks a 404 render; a mistyped URL is not a page view (fenlon11/pmOS#3723). A 404
+      // landing still spends the tab's first page, so the next page is not counted as the landing.
+      const skip = document.querySelector('[data-pv-skip]') !== null;
       let entry = false;
       if (!firstSent) {
         firstSent = true;
-        // A reload keeps the original referrer, so without this check each reload would count as another landing.
+        // A reload or a back/forward load keeps the original referrer, so without this check each would count as another landing.
         const nav = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
-        entry = nav?.type !== 'reload' && !isInternalReferrer(document.referrer);
+        entry = isLandingNavigation(nav?.type, isInternalReferrer(document.referrer));
       }
+      if (skip) return;
       const body = JSON.stringify({ path: pathname, entry });
       if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon('/api/pv', body)) return;
       fetch('/api/pv', { method: 'POST', body, keepalive: true }).catch(() => {});

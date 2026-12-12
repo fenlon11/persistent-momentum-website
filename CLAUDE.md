@@ -8,10 +8,11 @@ Next.js 15 (App Router) + React 19 + Tailwind v4 site with two jobs (set 2026-10
 
 `npm run dev` / `build` / `start` / `lint` / `test`. `build` runs `audit:theme` first (no raw hex outside the token block; block matches `tokens/*.json`). `npm run tokens` regenerates the block; `npm run tokens:sync` copies pmOS `projects/persistent-momentum/design-tokens.json` in first. Verify UI per pmOS protocol (Playwright screenshots 375×812 + 1440×900).
 
-## Two Supabase projects — don't conflate
+## Supabase: two clients, one project in production
 
-- **Main site** (contact form): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` → `lib/supabase.ts`.
-- **pmOS platform** (dashboard reads, project `klrrjnzpkvdlfucjrasy`): `PMOS_SUPABASE_URL` / `PMOS_SUPABASE_SERVICE_KEY` → `lib/supabase-platform.ts` (read-only; no-ops gracefully when unset).
+Both clients point at the pmOS platform project `klrrjnzpkvdlfucjrasy` in production (Vercel Production env read 2026-10-11, fenlon11/pmOS#682; pmOS `config/supabase-projects.json`). There is no separate main-site project.
+- **Form writes** (`contact_submissions` from `/api/contact` + `/api/consulting`, `newsletter_signups`, the page-view RPC): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` → `lib/supabase.ts` (`supabaseAdmin`). A consulting inquiry was read back from klrr `contact_submissions` on 2026-12-11 (fenlon11/pmOS#3655 PM2). `supabase/migrations/` apply to klrr.
+- **Dashboard reads**: `PMOS_SUPABASE_URL` / `PMOS_SUPABASE_SERVICE_KEY` → `lib/supabase-platform.ts` (read-only; no-ops gracefully when unset).
 - Dashboard gate: `DASHBOARD_PIN` (Matt-only). `/dashboard` and its `/api/*` routes live in the public prod app — treat platform-key handling as sensitive.
 - Contact email: `RESEND_API_KEY`, `NOTIFICATION_EMAIL`.
 - Newsletter destination (set 2026-11-15, fenlon11/pmOS#2706): `PM_NEWSLETTER_DESTINATION` = `hubspot` | `both` | `pw` (unset = `hubspot`); `PM_NEWSLETTER_PW_LIST_SLUG` = PM's list public slug in Persistent Workforce. PW calls go out only from Vercel production (`lib/live-forms.ts`).

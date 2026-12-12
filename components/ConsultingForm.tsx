@@ -17,6 +17,7 @@ import {
 } from '@/lib/consulting';
 import { AUDIT_STORAGE_KEY } from '@/lib/self-audit';
 import { previousPath } from '@/components/PreviousPath';
+import { takeFrom } from '@/lib/previous-path';
 
 // Consulting inquiry form (fenlon11/pmOS#683). Posts to /api/consulting, which validates with the
 // same schema.
@@ -67,6 +68,17 @@ export default function ConsultingForm() {
     message: '',
   });
   const [audit, setAudit] = useState<Audit | null>(null);
+  const [from, setFrom] = useState<string>();
+
+  useEffect(() => {
+    // The link's ?from= is read once, then dropped from the address bar so a bookmark or share of this
+    // page does not carry it (fenlon11/pmOS#3803). The entry's whole state is passed back: on a first load
+    // this runs before Next.js patches replaceState, so a bare null would drop its keys.
+    const taken = takeFrom(window.location.href);
+    if (!taken) return;
+    setFrom(taken.from);
+    window.history.replaceState(window.history.state, '', taken.url);
+  }, []);
 
   useEffect(() => {
     // Re-read on a back/forward-cache restore too: the audit page clears the key when an answer changes.
@@ -105,10 +117,9 @@ export default function ConsultingForm() {
       return;
     }
     const current = audit;
-    // Origin hints for the saved referrer (fenlon11/pmOS#3655): the link's ?from=, else the page before
-    // this one (in-app navigation leaves document.referrer at the landing page's referrer).
+    // Origin hints for the saved referrer (fenlon11/pmOS#3655): the link's ?from= (read on mount), else the
+    // page before this one (in-app navigation leaves document.referrer at the landing page's referrer).
     const before = previousPath();
-    const from = new URLSearchParams(window.location.search).get('from') ?? undefined;
     // Origin + path only: the server needs nothing more, and a long query string must not drop the hint.
     let referrer = before ? window.location.origin + before : undefined;
     if (!referrer && document.referrer) {

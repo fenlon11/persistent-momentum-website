@@ -3,7 +3,7 @@
 - [x] G1: The site builds (theme audit included)
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=build
   EXPECT: REPO CHECK PASS
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3817; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=53ed887d4b48dd8a009038d422fe03886eb4e6b1e419e5a23bd8d619296ea759; output-bytes=118
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3817; path=1d6c009ae5f2/5 entries; EXPECT=matched; output-sha256=8fcc9f9a89851b7b77ad33c5fd73a4c9f5b64c66ec4e45ec0d322e2ac188c900; output-bytes=118
 - [x] G2: The repo suite passes, including stage parsing, null → `new`, and a list line with no email, name or message
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=test
   EXPECT: REPO CHECK PASS

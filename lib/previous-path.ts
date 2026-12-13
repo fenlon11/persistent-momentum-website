@@ -31,3 +31,20 @@ export function takeFrom(href: string): { from: string; url: string } | null {
   url.searchParams.delete('from');
   return { from, url: url.pathname + url.search + url.hash };
 }
+
+// The key holding the link's ?from= on the consulting entry (fenlon11/pmOS#3861), so Back to the stripped
+// URL still finds it.
+export const TAG_KEY = 'pmTag';
+
+// The entry's ?from= tag. With ?from= in the URL: its value, the URL without it, and the state to write
+// (every existing key kept, plus the tag). Without: the tag stored on the entry, and nothing to write.
+export function entryTag(
+  href: string,
+  state: unknown,
+): { from: string | null; url: string | null; state: State | null } {
+  const current = asState(state);
+  const taken = takeFrom(href);
+  if (taken) return { from: taken.from, url: taken.url, state: { ...current, [TAG_KEY]: taken.from } };
+  const stored = current?.[TAG_KEY];
+  return { from: typeof stored === 'string' ? stored : null, url: null, state: null };
+}

@@ -1,7 +1,7 @@
 // The consulting form's origin hints (fenlon11/pmOS#3803). Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ORIGIN_KEY, entryOrigin, takeFrom } from './previous-path.ts';
+import { ORIGIN_KEY, TAG_KEY, entryOrigin, entryTag, takeFrom } from './previous-path.ts';
 
 // A browser history stack driven the way components/PreviousPath.tsx drives it: Next.js pushes or
 // restores an entry (its own keys only), then the component reads and stamps it.
@@ -85,4 +85,45 @@ test('takeFrom removes only from, keeping other params and the hash', () => {
 
 test('takeFrom does nothing without a from param', () => {
   assert.equal(takeFrom('https://persistentmomentum.com/consulting?a=1#inquiry'), null);
+});
+
+// fenlon11/pmOS#3861: the link's ?from= is kept on the consulting entry's history.state, so Back to the
+// stripped URL still sends it.
+test('(a) entryTag strips ?from= and stamps it on the state, keeping every existing key', () => {
+  const state = { __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: ['', {}], [ORIGIN_KEY]: '/news' };
+  assert.deepEqual(entryTag('https://persistentmomentum.com/consulting?a=1&from=self-audit#inquiry', state), {
+    from: 'self-audit',
+    url: '/consulting?a=1#inquiry',
+    state: { ...state, [TAG_KEY]: 'self-audit' },
+  });
+});
+
+test('(b) entryTag reads the stored tag when the URL has no ?from=', () => {
+  assert.deepEqual(entryTag('https://persistentmomentum.com/consulting', { [TAG_KEY]: 'self-audit', [ORIGIN_KEY]: '/about' }), {
+    from: 'self-audit',
+    url: null,
+    state: null,
+  });
+});
+
+test('(c) entryTag returns null with no ?from= and no stored tag', () => {
+  assert.deepEqual(entryTag('https://persistentmomentum.com/consulting', { [ORIGIN_KEY]: '/about' }), { from: null, url: null, state: null });
+  assert.deepEqual(entryTag('https://persistentmomentum.com/consulting', null), { from: null, url: null, state: null });
+  assert.equal(entryTag('https://persistentmomentum.com/consulting', { [TAG_KEY]: 7 }).from, null);
+});
+
+test('(d) land with ?from=, push /about, Back: the consulting entry still yields its tag', () => {
+  const b = browser();
+  b.visit('/consulting');
+  const landing = b.entries[0];
+  // The form's mount effect on the landing entry (address bar had ?from=self-audit).
+  const first = entryTag('https://persistentmomentum.com/consulting?from=self-audit', landing.state);
+  assert.equal(first.from, 'self-audit');
+  if (first.state) landing.state = first.state;
+  b.visit('/about');
+  b.go(-1);
+  // Remount on Back: the URL is the stripped one; the entry's state is what was stamped.
+  const back = entryTag('https://persistentmomentum.com/consulting', b.entries[0].state);
+  assert.equal(back.from, 'self-audit');
+  assert.equal(b.entries[0].state?.[ORIGIN_KEY], null); // PreviousPath's stamp survives
 });

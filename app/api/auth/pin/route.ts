@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { createSessionToken, SESSION_TTL_SECONDS } from '@/lib/dashboard-session';
 
 export async function POST(request: Request) {
   const dashboardPin = process.env.DASHBOARD_PIN;
@@ -16,12 +17,12 @@ export async function POST(request: Request) {
   }
 
   const cookieStore = await cookies();
-  cookieStore.set('dashboard_session', 'authenticated', {
+  cookieStore.set('dashboard_session', createSessionToken(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
-    maxAge: 86400,
+    maxAge: SESSION_TTL_SECONDS,
   });
 
   return NextResponse.json({ success: true });

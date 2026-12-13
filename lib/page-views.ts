@@ -114,6 +114,11 @@ export function isLandingNavigation(navType: string | undefined, internalReferre
   return navType !== 'reload' && navType !== 'back_forward' && !internalReferrer;
 }
 
+/** True while the page is a speculative prerender the visitor has not seen; the beacon waits for `prerenderingchange` (fenlon11/pmOS#3839). */
+export function shouldDeferForPrerender(prerendering: boolean | undefined): boolean {
+  return prerendering === true;
+}
+
 export type Bump = (path: string, entry: boolean) => Promise<void>;
 
 /** Counts one view when the host, UA, request origin and path allow it. Always resolves to 204; never throws. */
@@ -131,8 +136,16 @@ export async function handlePageView(
   try {
     if (!isCountableHost(req.host) || isBot(req.userAgent)) return { status: 204 };
     if (!isSameOriginRequest(req.secFetchSite, req.origin)) return { status: 204 };
-    if (!req.secFetchSite && !req.origin && sendsFetchMetadata(req.userAgent)) return { status: 204 };
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    // Header-less: only an older real browser (every one sends a `Mozilla/` UA) is counted (fenlon11/pmOS#3839).
+    if (!req.secFetchSite && !req.origin && (!req.userAgent?.startsWith('Mozilla/') || sendsFetchMetadata(req.userAgent))) {
+      return { status: 204 };
+    }
+    let body;
+    try {
+      body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    } catch {
+      return { status: 204 }; // a malformed body is not worth an error-level log line (fenlon11/pmOS#3839)
+    }
     const path = normalizePath(body?.path);
     if (!path) return { status: 204 };
     let timer: ReturnType<typeof setTimeout> | undefined;

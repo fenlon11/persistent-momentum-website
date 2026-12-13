@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   declaresOversizedBody, handlePageView, handlePageViewRequest, isBot, isCountableHost, isLandingNavigation, isSameOriginRequest,
-  normalizePath, readCappedBody, sendsFetchMetadata,
+  normalizePath, readCappedBody, sendsFetchMetadata, shouldDeferForPrerender,
 } from './page-views.ts';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
@@ -239,4 +239,33 @@ test('handlePageViewRequest (the /api/pv route): no Content-Length -> 204, bump 
   const ok = await handlePageViewRequest(pvRequest(body, { 'content-length': String(body.length) }), r.bump);
   assert.equal(ok.status, 204);
   assert.deepEqual(r.calls, [['/x3', true]]);
+});
+
+test('handlePageView: a header-less POST with a non-browser UA is not counted; an old Mozilla UA still is (fenlon11/pmOS#3839)', async () => {
+  const r = recorder();
+  const body = '{"path":"/"}';
+  for (const ua of ['curl/8.5.0', 'python-requests/2.31.0', 'Go-http-client/1.1', 'Wget/1.21']) {
+    await handlePageView({ host: HOST, userAgent: ua, body }, r.bump);
+  }
+  assert.deepEqual(r.calls, []);
+  await handlePageView({
+    host: HOST,
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.6 Safari/605.1.15',
+    body,
+  }, r.bump);
+  assert.deepEqual(r.calls, [['/', false]]);
+});
+
+test('handlePageView: a body that is not JSON returns 204 without bump or log (fenlon11/pmOS#3839)', async () => {
+  const r = recorder();
+  const logged: unknown[][] = [];
+  assert.deepEqual(await handlePageView({ host: HOST, userAgent: UA, body: 'not json', ...SAME }, r.bump, (...a) => logged.push(a)), { status: 204 });
+  assert.deepEqual(r.calls, []);
+  assert.deepEqual(logged, []);
+});
+
+test('shouldDeferForPrerender: defers only while the page is prerendering (fenlon11/pmOS#3839)', () => {
+  assert.equal(shouldDeferForPrerender(true), true);
+  assert.equal(shouldDeferForPrerender(false), false);
+  assert.equal(shouldDeferForPrerender(undefined), false);
 });

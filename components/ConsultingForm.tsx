@@ -17,7 +17,7 @@ import {
 } from '@/lib/consulting';
 import { AUDIT_STORAGE_KEY } from '@/lib/self-audit';
 import { previousPath } from '@/components/PreviousPath';
-import { takeFrom } from '@/lib/previous-path';
+import { entryTag } from '@/lib/previous-path';
 
 // Consulting inquiry form (fenlon11/pmOS#683). Posts to /api/consulting, which validates with the
 // same schema.
@@ -73,11 +73,11 @@ export default function ConsultingForm() {
   useEffect(() => {
     // The link's ?from= is read once, then dropped from the address bar so a bookmark or share of this
     // page does not carry it (fenlon11/pmOS#3803). The entry's whole state is passed back: on a first load
-    // this runs before Next.js patches replaceState, so a bare null would drop its keys.
-    const taken = takeFrom(window.location.href);
-    if (!taken) return;
-    setFrom(taken.from);
-    window.history.replaceState(window.history.state, '', taken.url);
+    // this runs before Next.js patches replaceState, so a bare null would drop its keys. The tag is kept on
+    // the entry's state, so Back to the stripped URL still sends it (fenlon11/pmOS#3861).
+    const tag = entryTag(window.location.href, window.history.state);
+    if (tag.url) window.history.replaceState(tag.state, '', tag.url);
+    if (tag.from !== null) setFrom(tag.from);
   }, []);
 
   useEffect(() => {

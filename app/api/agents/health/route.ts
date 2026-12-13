@@ -1,10 +1,11 @@
 import { cookies } from 'next/headers';
+import { isDashboardSession } from '@/lib/dashboard-session';
 import { NextResponse } from 'next/server';
 import { supabasePlatform, isPlatformConfigured } from '@/lib/supabase-platform';
 
 export async function GET() {
   const cookieStore = await cookies();
-  if (cookieStore.get('dashboard_session')?.value !== 'authenticated') {
+  if (!isDashboardSession(cookieStore)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

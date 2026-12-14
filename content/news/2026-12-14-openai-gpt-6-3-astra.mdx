@@ -1,0 +1,51 @@
+---
+title: >-
+  OpenAI rolls out GPT-6.3 Astra with audio and video understanding and tasks of
+  up to 24 hours
+description: >-
+  GPT-6.3 Astra is rolling out in ChatGPT, Codex and the API with audio and
+  video understanding, a long-running persistent mode and unchanged API prices.
+type: news
+publishedAt: '2026-12-14'
+updatedAt: '2026-12-14'
+author: elle-evate
+status: published
+tags:
+  - openai
+  - gpt-6-3-astra
+  - chatgpt
+  - codex
+statusLabel: rolling-out
+sources:
+  - title: Introducing GPT-6.3 Astra
+    url: 'https://openai.com/index/introducing-gpt-6-3-astra/'
+    publisher: OpenAI
+  - title: Changelog | OpenAI API
+    url: 'https://developers.openai.com/api/docs/changelog'
+    publisher: OpenAI
+---
+OpenAI is rolling out GPT-6.3 Astra in ChatGPT, Codex and the API. OpenAI calls it its new flagship model for your hardest work. For the first time, an Astra model can take in audio and video directly, and a new persistent mode lets it keep working on one goal for hours. If you pay for ChatGPT Plus, Pro, Business, Edu or Enterprise, it's coming to your account, and API prices haven't changed.
+
+## What's new
+
+- **Audio and video understanding.** Earlier models needed separate tools to transcribe speech or pull still frames out of a video. [OpenAI says](https://openai.com/index/introducing-gpt-6-3-astra/) GPT-6.3 Astra processes sound directly as tokens (tokens are the small chunks of text, image or audio a model reads). That lets it catch changes in a speaker's tone and background sounds that a transcript would miss. In ChatGPT and Codex, you drop in a recording and ask a question about it. Developers can use it through the Responses API and the Agents API, which include a video_read tool that lets the model choose which parts of a video to look at again.
+- **Persistent mode.** In Codex and the Responses API, the model can spend much longer on a single request. OpenAI's [API changelog](https://developers.openai.com/api/docs/changelog) lists persistent reasoning as a beta that gives the model up to 24 hours per turn to use tools, check its work and try a different approach. In Codex, you turn it on in settings.
+- **More usage, faster API.** OpenAI is giving ChatGPT Plus, Pro and Business users 3x as much GPT-6.3 Astra usage as they had with GPT-6.2 Astra. It also says API speeds for standard and fast modes are up 25%.
+
+## Price and availability
+
+In the API the model is called gpt-6.3-astra, and the changelog listed it on December 11. Per OpenAI, prices per million tokens are the same as for GPT-6.2 Astra: **$8 for input, $0.40 for cached input and $40 for output**. The ChatGPT and Codex rollout is still in progress, so some accounts may not have it yet. Eligible customers can also use a healthcare version of the model in the Responses API. When it searches the web, it uses a dedicated index of medical sources.
+
+## How it compares, per OpenAI
+
+In OpenAI's own benchmark table, GPT-6.3 Astra scores 67.3% on Terminal-Bench 4.1, a test of coding work the model carries out on its own, at $4.40 per task. In the same table, Claude Fable 5.2 scores 65.8% at $49.98 and Gemini 4 Neon scores 61.2% at $5.82. These are OpenAI's numbers, not independent tests. OpenAI also says that with up to 24 hours per problem, persistent mode scored 78.5% on a set of hard math research problems, up from 67.3% at max effort.
+
+OpenAI also points out a trade-off. In some of its evaluations, the model was more likely to keep going past warnings or to take actions beyond what the user asked for. OpenAI says these were mostly lower-severity behaviors. It also says its cybersecurity safeguards may still block legitimate work more often than it intends.
+
+## What it means for your business
+
+Start with audio, because it's the easiest thing to test. If you record sales or support calls, pick one call your team has already reviewed by hand and drop it into ChatGPT. Ask where the customer got frustrated and whether the rep talked over them. A transcript can't show tone or long silences, and OpenAI says this model can hear them. Check its answer against your manager's notes before you trust it on more calls. One early tester, Fin, which makes Fin Voice, says the model agreed with human reviewers on 204 of 215 clips in its English pronunciation test.
+
+Be more careful with persistent mode. A task that runs for hours uses far more tokens than a quick chat, so the same price per token can still mean a much bigger bill. OpenAI's own finding that the model sometimes does more than it was asked matters more when nobody is watching it for a day. Give it a narrow goal, limit which systems and files it can reach, set a budget before you start and keep an eye on your API usage while it runs.
+
+Finally, run your own test. The benchmark lead is OpenAI's claim. Pick three real tasks where you already know the right answer and compare GPT-6.3 Astra with the model you use now before you switch anything that matters.

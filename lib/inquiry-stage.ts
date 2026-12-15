@@ -10,7 +10,7 @@ export const USAGE = `usage: node scripts/inquiry-stage.mjs --list
 
 export type StageRow = {
   id: string;
-  created_at: string;
+  created_at: string | null;
   company?: string | null;
   referrer?: string | null;
   stage?: string | null;
@@ -31,20 +31,34 @@ export function parseStageArgs(argv: string[]): { list: true } | { id: string; s
   return { id: id.toLowerCase(), stage };
 }
 
-// Ids whose text starts with the prefix. The caller acts only when exactly one matches.
+// Ids whose text starts with the prefix, hyphens ignored on both sides (so `3f2a9c1e0a` matches
+// `3f2a9c1e-0a…`). The caller acts only when exactly one matches.
+const bare = (value: string) => value.toLowerCase().replace(/-/g, '');
 export function matchPrefix(ids: string[], prefix: string): string[] {
-  const p = prefix.toLowerCase();
-  return ids.filter((id) => id.toLowerCase().startsWith(p));
+  const p = bare(prefix);
+  return ids.filter((id) => bare(id).startsWith(p));
 }
 
-// Company is free text from a public form: control characters (e.g. ANSI escapes) are dropped so a row
-// cannot rewrite the operator's terminal.
-const printable = (value: string | null | undefined) => (value || '').replace(/[\x00-\x1f\x7f]/g, '') || '-';
+// Offset paging can repeat a row when an insert lands between page reads; keep the first copy of each id.
+export function dedupeById<T extends { id: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => !seen.has(row.id) && seen.add(row.id));
+}
+
+// Re-setting the stage a row already has is a no-op, so stage_changed_at keeps meaning "stage changed".
+export function needsUpdate(current: Pick<StageRow, 'stage'>, requested: Stage): boolean {
+  return current.stage !== requested;
+}
+
+// Company is free text from a public form: control and format characters (C0/C1 controls such as ANSI
+// escapes, bidi overrides and isolates, line/paragraph separators) are dropped so a row cannot rewrite or
+// reorder the operator's terminal.
+const printable = (value: string | null | undefined) => (value || '').replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, '') || '-';
 
 export function formatListLine(row: StageRow): string {
   return [
     row.id.slice(0, 8),
-    row.created_at.slice(0, 10),
+    (row.created_at || '-').slice(0, 10),
     printable(row.company),
     printable(row.referrer),
     effectiveStage(row),

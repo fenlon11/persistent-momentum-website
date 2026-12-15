@@ -7,7 +7,7 @@
 // Never selects name, email or message, so they cannot reach the terminal.
 import fs from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { formatListLine, matchPrefix, parseStageArgs } from '../lib/inquiry-stage.ts';
+import { dedupeById, formatListLine, matchPrefix, needsUpdate, parseStageArgs } from '../lib/inquiry-stage.ts';
 
 const envFile = new URL('../.env.local', import.meta.url);
 if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
@@ -49,7 +49,7 @@ async function allRows(columns) {
       .range(from, from + PAGE - 1);
     if (error) fail(`read failed: ${error.message}`);
     rows.push(...data);
-    if (data.length < PAGE) return rows;
+    if (data.length < PAGE) return dedupeById(rows);
   }
 }
 
@@ -61,9 +61,16 @@ if ('list' in args) {
 }
 
 async function setStage({ id, stage }) {
-  const matches = matchPrefix((await allRows('id')).map((r) => r.id), id);
+  const rows = await allRows(LIST_COLUMNS);
+  const matches = matchPrefix(rows.map((r) => r.id), id);
   if (matches.length === 0) fail(`no inquiry id starts with ${id}; nothing changed`);
   if (matches.length > 1) fail(`${matches.length} inquiries start with ${id}; use a longer prefix; nothing changed`);
+
+  const current = rows.find((r) => r.id === matches[0]);
+  if (!needsUpdate(current, stage)) {
+    console.log(`${formatListLine(current)}  (already ${stage}; unchanged)`);
+    return;
+  }
 
   const { data, error } = await db
     .from('contact_submissions')

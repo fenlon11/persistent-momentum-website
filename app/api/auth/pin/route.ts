@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     } else {
       // Record the attempt BEFORE comparing, then recount: requests sent in parallel all pass the
       // first check, but each one's own row lands before its recount, so at most PIN_MAX_FAILURES
-      // attempts per window ever reach the compare. A correct PIN also uses one attempt.
+      // attempts per window ever reach the compare. A correct PIN removes its own row below.
       const noted = await supabaseAdmin.rpc('note_dashboard_pin_failure', { p_key: key });
       const after = noted.error ? noted : await supabaseAdmin.rpc('dashboard_pin_recent_failures', { p_key: key });
       if (after.error) {
@@ -66,6 +66,12 @@ export async function POST(request: Request) {
 
   if (!pinMatches(pin, dashboardPin)) {
     return NextResponse.json({ success: false, error: 'Invalid PIN' }, { status: 401 });
+  }
+
+  // A correct PIN takes back its own attempt, so successful logins never count toward the lockout.
+  if (supabaseAdmin) {
+    const forgot = await supabaseAdmin.rpc('forget_dashboard_pin_attempt', { p_key: key });
+    if (forgot.error) console.error('forget_dashboard_pin_attempt failed', forgot.error);
   }
 
   const cookieStore = await cookies();

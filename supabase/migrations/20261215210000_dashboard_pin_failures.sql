@@ -35,9 +35,30 @@ AS $$
   DELETE FROM public.dashboard_pin_failures WHERE failed_at < now() - interval '1 day';
 $$;
 
+-- Called after a correct PIN: removes that attempt's own row (the client's newest), so successful
+-- logins never count toward the lockout. Earlier misses stay counted, and rows written by parallel
+-- in-flight attempts are not wiped, so a success cannot reset someone else's count.
+CREATE OR REPLACE FUNCTION public.forget_dashboard_pin_attempt(p_key text)
+RETURNS void
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+  DELETE FROM public.dashboard_pin_failures
+  WHERE ctid = (
+    SELECT ctid FROM public.dashboard_pin_failures
+    WHERE client_key = p_key
+    ORDER BY failed_at DESC
+    LIMIT 1
+  );
+$$;
+
 REVOKE EXECUTE ON FUNCTION public.dashboard_pin_recent_failures(text) FROM public, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.note_dashboard_pin_failure(text) FROM public, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.forget_dashboard_pin_attempt(text) FROM public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.dashboard_pin_recent_failures(text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.note_dashboard_pin_failure(text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.forget_dashboard_pin_attempt(text) TO service_role;
 -- rollback: GRANT EXECUTE ON FUNCTION public.dashboard_pin_recent_failures(text) TO public, anon, authenticated;
 -- rollback: GRANT EXECUTE ON FUNCTION public.note_dashboard_pin_failure(text) TO public, anon, authenticated;
+-- rollback: GRANT EXECUTE ON FUNCTION public.forget_dashboard_pin_attempt(text) TO public, anon, authenticated;

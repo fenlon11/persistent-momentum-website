@@ -16,8 +16,9 @@ export default function DashboardPage() {
       .finally(() => setChecking(false));
   }, []);
 
-  function handleLogout() {
-    document.cookie = 'dashboard_session=; path=/; max-age=0';
+  async function handleLogout() {
+    // The session cookie is httpOnly: only the server can clear it.
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setAuthenticated(false);
   }
 

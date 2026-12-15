@@ -27,7 +27,9 @@ export default function DashboardLogin({ onAuthenticated }: DashboardLoginProps)
       if (res.ok) {
         onAuthenticated();
       } else {
-        setError('Invalid PIN');
+        // 400 / 429 / 503 carry their own message (fenlon11/pmOS#3877).
+        const data = await res.json().catch(() => null);
+        setError(typeof data?.error === 'string' ? data.error : 'Invalid PIN');
         setPin('');
       }
     } catch {

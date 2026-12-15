@@ -1,7 +1,7 @@
 // Inquiry stage helpers (fenlon11/pmOS#3817). Run with `npm test`; no database.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STAGES, effectiveStage, formatListLine, matchPrefix, parseStageArgs } from './inquiry-stage.ts';
+import { STAGES, dedupeById, effectiveStage, formatListLine, matchPrefix, needsUpdate, parseStageArgs } from './inquiry-stage.ts';
 
 const ID = '3f2a9c1e-0b7d-4e55-9a10-6c2d8e4f1a77';
 
@@ -54,4 +54,34 @@ test('formatListLine carries id prefix, date, company, referrer, stage, changed-
 test('formatListLine drops control characters from company and referrer', () => {
   const line = formatListLine({ id: ID, created_at: '2026-12-12T00:00:00Z', company: 'Acme\x1b[2K\r\nX', referrer: '\x07' });
   assert.equal(line, '3f2a9c1e  2026-12-12  Acme[2KX  -  new  -');
+});
+
+test('formatListLine drops C1 controls, bidi overrides/isolates and line separators (pmOS#3870)', () => {
+  const line = formatListLine({ id: ID, created_at: '2026-12-12T00:00:00Z', company: 'A\u009b2Kc‮me⁦X Y', referrer: null });
+  assert.equal(line, '3f2a9c1e  2026-12-12  A2KcmeXY  -  new  -');
+  for (const ch of ['\u009b', '‮', '⁦', ' ']) assert.ok(!line.includes(ch), ch.codePointAt(0)!.toString(16));
+});
+
+test('dedupeById keeps one copy of an id repeated across pages, first wins', () => {
+  const page1 = [{ id: 'a', n: 1 }, { id: 'b', n: 2 }];
+  const page2 = [{ id: 'b', n: 3 }, { id: 'c', n: 4 }];
+  assert.deepEqual(dedupeById([...page1, ...page2]), [{ id: 'a', n: 1 }, { id: 'b', n: 2 }, { id: 'c', n: 4 }]);
+});
+
+test('matchPrefix ignores hyphens in the prefix and the id', () => {
+  const ids = [ID, '3f2a9c1e-1000-0000-0000-000000000000'];
+  assert.deepEqual(matchPrefix(ids, '3f2a9c1e0b'), [ID]);
+  assert.deepEqual(matchPrefix(ids, '3f2a9c1e-0b'), [ID]);
+  assert.equal(matchPrefix(ids, '3f2a9c1e').length, 2);
+});
+
+test('formatListLine prints - for a null created_at instead of throwing', () => {
+  const line = formatListLine({ id: ID, created_at: null, company: 'Acme', referrer: null });
+  assert.equal(line, '3f2a9c1e  -  Acme  -  new  -');
+});
+
+test('needsUpdate is false when the row already has the requested stage', () => {
+  assert.equal(needsUpdate({ stage: 'won' }, 'won'), false);
+  assert.equal(needsUpdate({ stage: 'call_booked' }, 'won'), true);
+  assert.equal(needsUpdate({ stage: null }, 'call_booked'), true);
 });

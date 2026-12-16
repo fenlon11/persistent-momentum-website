@@ -2,13 +2,21 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { createSessionToken, isDashboardSessionLive, verifySessionToken, SESSION_TTL_SECONDS } from './dashboard-session.ts';
+import {
+  createSessionToken,
+  isDashboardSessionLive,
+  revokeDashboardSessions,
+  verifySessionToken,
+  SESSION_TTL_SECONDS,
+} from './dashboard-session.ts';
 
 const NOW = 1_800_000_000_000;
 
 beforeEach(() => {
   process.env.DASHBOARD_PIN = 'test-pin-1234';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-server-secret';
+  delete process.env.VERCEL_ENV;
+  delete (process.env as Record<string, string | undefined>).NODE_ENV;
 });
 
 const noCutoff = async () => null;
@@ -85,9 +93,11 @@ test('a token issued before the logout cutoff fails', () => {
   assert.equal(verifySessionToken(token, NOW + 60_000, NOW_S + 1), false);
 });
 
-test('a sign-in in the same second as the logout still works', () => {
-  const token = createSessionToken(NOW + 800);
-  assert.equal(verifySessionToken(token, NOW + 900, NOW_S), true);
+test('a token from the logout\'s own second fails; one from the next second works', () => {
+  const sameSecond = createSessionToken(NOW + 100);
+  assert.equal(verifySessionToken(sameSecond, NOW + 900, NOW_S), false);
+  const nextSecond = createSessionToken(NOW + 1_000);
+  assert.equal(verifySessionToken(nextSecond, NOW + 1_100, NOW_S), true);
 });
 
 test('a token issued after the logout cutoff verifies', () => {
@@ -111,7 +121,63 @@ test('a failed cutoff read denies access', async () => {
   assert.equal(await isDashboardSessionLive(cookie, failing), false);
 });
 
-test('the default cutoff reader denies access when Supabase is not configured', async () => {
+const setNodeEnv = (v: string) => { (process.env as Record<string, string>).NODE_ENV = v; };
+
+test('without Supabase, production builds (previews too) deny access and next dev reads no cutoff', async () => {
   const cookie = { get: () => ({ value: createSessionToken() }) };
+  setNodeEnv('production');
+  process.env.VERCEL_ENV = 'production';
   assert.equal(await isDashboardSessionLive(cookie), false);
+  process.env.VERCEL_ENV = 'preview';
+  assert.equal(await isDashboardSessionLive(cookie), false);
+  delete process.env.VERCEL_ENV;
+  assert.equal(await isDashboardSessionLive(cookie), false);
+  setNodeEnv('development');
+  assert.equal(await isDashboardSessionLive(cookie), true);
+});
+
+test('logout with a live session records the cutoff at the logout time', async () => {
+  const token = createSessionToken(NOW);
+  const writes: Date[] = [];
+  const result = await revokeDashboardSessions(token, noCutoff, async (at) => { writes.push(at); }, NOW + 5_000);
+  assert.equal(result, 'recorded');
+  assert.deepEqual(writes, [new Date(NOW + 5_000)]);
+});
+
+test('logout reports failure when the cutoff read fails', async () => {
+  const token = createSessionToken(NOW);
+  let wrote = false;
+  const result = await revokeDashboardSessions(
+    token,
+    async () => { throw new Error('db down'); },
+    async () => { wrote = true; },
+    NOW,
+  );
+  assert.equal(result, 'failed');
+  assert.equal(wrote, false);
+});
+
+test('logout reports failure when the cutoff write fails', async () => {
+  const token = createSessionToken(NOW);
+  const result = await revokeDashboardSessions(token, noCutoff, async () => { throw new Error('db down'); }, NOW);
+  assert.equal(result, 'failed');
+});
+
+test('logout without a signed or unrevoked token moves nothing', async () => {
+  let wrote = false;
+  const write = async () => { wrote = true; };
+  assert.equal(await revokeDashboardSessions(undefined, noCutoff, write, NOW), 'no-session');
+  assert.equal(await revokeDashboardSessions('authenticated', noCutoff, write, NOW), 'no-session');
+  const revoked = createSessionToken(NOW);
+  assert.equal(await revokeDashboardSessions(revoked, async () => NOW_S + 30, write, NOW + 60_000), 'no-session');
+  assert.equal(wrote, false);
+});
+
+test('without Supabase, a production build\'s logout fails and next dev\'s succeeds', async () => {
+  const token = createSessionToken();
+  setNodeEnv('production');
+  process.env.VERCEL_ENV = 'preview';
+  assert.equal(await revokeDashboardSessions(token), 'failed');
+  setNodeEnv('development');
+  assert.equal(await revokeDashboardSessions(token), 'recorded');
 });

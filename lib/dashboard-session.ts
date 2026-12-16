@@ -28,8 +28,9 @@ export function createSessionToken(now: number = Date.now()): string {
 }
 
 // signedOutBefore: epoch seconds of the last logout. Issue time = expiry - SESSION_TTL_SECONDS.
-// Both are whole seconds, so a token issued in the logout's own second is kept: otherwise a
-// sign-in in that second would mint a cookie that never works. A copy taken earlier is rejected.
+// Both are whole seconds, so a token issued in the logout's own second is rejected too: keeping it
+// would let a copy minted just before the logout survive. A sign-in in that same second has to
+// sign in once more; any later second works.
 export function verifySessionToken(
   token: string | undefined,
   now: number = Date.now(),
@@ -44,13 +45,21 @@ export function verifySessionToken(
   if (!timingSafeEqual(Buffer.from(sig, 'hex'), expected)) return false;
   const nowSeconds = Math.floor(now / 1000);
   const exp = Number(expiry);
-  if (signedOutBefore !== null && exp - SESSION_TTL_SECONDS < signedOutBefore) return false;
+  if (signedOutBefore !== null && exp - SESSION_TTL_SECONDS <= signedOutBefore) return false;
   return exp > nowSeconds && exp <= nowSeconds + SESSION_TTL_SECONDS;
+}
+
+// `next dev` without Supabase creds has no cutoff to read or write (local dev login keeps working,
+// as in /api/auth/pin). Any production build fails closed, Vercel previews and `next start` included,
+// since a public preview can hold a valid session key.
+function noAdminClient(): null {
+  if (process.env.NODE_ENV === 'production') throw new Error('Supabase admin client not configured');
+  return null;
 }
 
 // The last logout in epoch seconds, or null when nobody has logged out yet. Throws when unreadable.
 export async function readSignedOutBefore(): Promise<number | null> {
-  if (!supabaseAdmin) throw new Error('Supabase admin client not configured');
+  if (!supabaseAdmin) return noAdminClient();
   const { data, error } = await supabaseAdmin
     .from('dashboard_session_cutoff')
     .select('signed_out_before')
@@ -61,6 +70,16 @@ export async function readSignedOutBefore(): Promise<number | null> {
   const ms = Date.parse(data.signed_out_before);
   if (Number.isNaN(ms)) throw new Error('Unreadable signed_out_before');
   return Math.floor(ms / 1000);
+}
+
+// Moves the cutoff to `at` (the database keeps the later of the stored and new times). Throws on failure.
+export async function recordSignedOutBefore(at: Date): Promise<void> {
+  if (!supabaseAdmin) {
+    noAdminClient();
+    return;
+  }
+  const { error } = await supabaseAdmin.rpc('record_dashboard_logout', { p_at: at.toISOString() });
+  if (error) throw error;
 }
 
 // Fails closed: if the cutoff cannot be read, the session is treated as signed out.
@@ -78,4 +97,24 @@ export async function isDashboardSessionLive(
     return false;
   }
   return verifySessionToken(token, Date.now(), cutoff);
+}
+
+// Log out everywhere. 'no-session': the token is not signed, expired or already revoked, so nothing
+// moves (an anonymous POST cannot sign the operator out). 'failed': a signed token was presented but
+// the cutoff could not be read or written, so other copies may still work and the caller must say so.
+export async function revokeDashboardSessions(
+  token: string | undefined,
+  readCutoff: () => Promise<number | null> = readSignedOutBefore,
+  writeCutoff: (at: Date) => Promise<void> = recordSignedOutBefore,
+  now: number = Date.now(),
+): Promise<'recorded' | 'no-session' | 'failed'> {
+  if (!verifySessionToken(token, now)) return 'no-session';
+  try {
+    if (!verifySessionToken(token, now, await readCutoff())) return 'no-session';
+    await writeCutoff(new Date(now));
+    return 'recorded';
+  } catch (err) {
+    console.error('dashboard session cutoff update failed', err);
+    return 'failed';
+  }
 }

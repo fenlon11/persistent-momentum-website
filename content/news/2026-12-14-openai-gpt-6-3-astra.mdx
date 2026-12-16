@@ -9,6 +9,7 @@ type: news
 publishedAt: '2026-12-14'
 updatedAt: '2026-12-14'
 author: elle-evate
+reviewedBy: pm-editor
 status: published
 tags:
   - openai
@@ -28,7 +29,7 @@ OpenAI is rolling out GPT-6.3 Astra in ChatGPT, Codex and the API. OpenAI calls 
 
 ## What's new
 
-- **Audio and video understanding.** Earlier models needed separate tools to transcribe speech or pull still frames out of a video. [OpenAI says](https://openai.com/index/introducing-gpt-6-3-astra/) GPT-6.3 Astra processes sound directly as tokens (tokens are the small chunks of text, image or audio a model reads). That lets it catch changes in a speaker's tone and background sounds that a transcript would miss. In ChatGPT and Codex, you drop in a recording and ask a question about it. Developers can use it through the Responses API and the Agents API, which include a video_read tool that lets the model choose which parts of a video to look at again.
+- **Audio and video understanding.** Earlier models needed separate tools to transcribe speech or pull still frames out of a video. [OpenAI says](https://openai.com/index/introducing-gpt-6-3-astra/) GPT-6.3 Astra processes sound directly as tokens (tokens are the small chunks of text, image or audio a model reads). That lets it catch changes in a speaker's tone and background sounds that a transcript would miss. In ChatGPT and Codex, you drop in a recording and ask a question about it. Developers can use it through the Responses API and the Agents API, and the Responses API includes a video_read tool that lets the model choose which parts of a video to look at again.
 - **Persistent mode.** In Codex and the Responses API, the model can spend much longer on a single request. OpenAI's [API changelog](https://developers.openai.com/api/docs/changelog) lists persistent reasoning as a beta that gives the model up to 24 hours per turn to use tools, check its work and try a different approach. In Codex, you turn it on in settings.
 - **More usage, faster API.** OpenAI is giving ChatGPT Plus, Pro and Business users 3x as much GPT-6.3 Astra usage as they had with GPT-6.2 Astra. It also says API speeds for standard and fast modes are up 25%.
 

@@ -4,6 +4,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const PIN_MAX_FAILURES = 5;
 export const PIN_WINDOW_MINUTES = 15;
+// Failures across every client key in the window before login pauses for everyone (fenlon11/pmOS#3973).
+export const PIN_GLOBAL_MAX_FAILURES = 50;
 
 const PIN_MAX_LENGTH = 32;
 
@@ -27,8 +29,50 @@ export function isLockedOut(recentFailures: number): boolean {
   return recentFailures >= PIN_MAX_FAILURES;
 }
 
-// Raw IPs are never stored: only the SHA-256 of the first x-forwarded-for entry.
+export function isGloballyLockedOut(recentFailures: number): boolean {
+  return recentFailures >= PIN_GLOBAL_MAX_FAILURES;
+}
+
+// Eight 16-bit groups of an IPv6 address (`::` expanded, a trailing dotted IPv4 folded in), or null.
+function ipv6Groups(ip: string): number[] | null {
+  let s = ip.split('%')[0].toLowerCase();
+  const tail: number[] = [];
+  const v4 = s.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4) {
+    const o = v4[2].split('.').map(Number);
+    if (o.some((n) => n > 255)) return null;
+    tail.push((o[0] << 8) | o[1], (o[2] << 8) | o[3]);
+    s = v4[1].endsWith('::') ? v4[1] : v4[1].slice(0, -1);
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const split = (part: string) => (part === '' ? [] : part.split(':'));
+  const head = split(halves[0]);
+  const rest = halves.length === 2 ? split(halves[1]) : [];
+  const want = 8 - tail.length;
+  const gap = want - head.length - rest.length;
+  if (halves.length === 2 ? gap < 1 : gap !== 0) return null;
+  const parts = [...head, ...Array(gap).fill('0'), ...rest];
+  if (!parts.every((p) => /^[0-9a-f]{1,4}$/.test(p))) return null;
+  return [...parts.map((p) => parseInt(p, 16)), ...tail];
+}
+
+// IPv4 as-is; IPv4-mapped IPv6 as its IPv4; other IPv6 as its /64, since one holder controls the
+// whole /64. Anything unparseable is kept verbatim, so it still gets its own bucket.
+function bucket(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const g = ipv6Groups(ip);
+  if (!g) return ip;
+  if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) {
+    return [g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join('.');
+  }
+  return `${g.slice(0, 4).map((n) => n.toString(16)).join(':')}::/64`;
+}
+
+// Raw IPs are never stored: only the SHA-256 of the client's bucket. Vercel's edge sets both headers;
+// x-real-ip is a single value, so it is read first.
 export function clientKey(headers: Headers): string {
-  const ip = headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  return sha256(ip).toString('hex');
+  const ip =
+    headers.get('x-real-ip')?.trim() || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  return sha256(bucket(ip)).toString('hex');
 }

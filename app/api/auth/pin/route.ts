@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { createSessionToken, SESSION_TTL_SECONDS } from '@/lib/dashboard-session';
-import { clientKey, isLockedOut, parsePinBody, pinMatches, PIN_WINDOW_MINUTES } from '@/lib/pin-guard';
+import { clientKey, isGloballyLockedOut, isLockedOut, parsePinBody, pinMatches, PIN_WINDOW_MINUTES } from '@/lib/pin-guard';
 import { supabaseAdmin } from '@/lib/supabase';
 
 // Production fails closed when the failure counter is unreachable; local dev has no creds and skips it.
@@ -15,6 +15,13 @@ function lockedOut() {
   return NextResponse.json(
     { success: false, error: `Too many attempts. Try again in ${PIN_WINDOW_MINUTES} minutes.` },
     { status: 429, headers: { 'Retry-After': String(PIN_WINDOW_MINUTES * 60) } },
+  );
+}
+
+function globallyPaused() {
+  return NextResponse.json(
+    { success: false, error: 'Login is paused. Try again later.' },
+    { status: 503, headers: { 'Retry-After': String(PIN_WINDOW_MINUTES * 60) } },
   );
 }
 
@@ -57,6 +64,21 @@ export async function POST(request: Request) {
         if (closed) return closed;
       } else if (isLockedOut(Number(after.data) - 1)) {
         return lockedOut();
+      } else {
+        // Global ceiling across every key (fenlon11/pmOS#3973): address rotation gets 5 guesses per key,
+        // but never more than PIN_GLOBAL_MAX_FAILURES per window in total. Own row excluded, as above.
+        const all = await supabaseAdmin.rpc('dashboard_pin_recent_failures_all');
+        if (all.error) {
+          const closed = limiterUnavailable();
+          if (closed) return closed;
+        } else if (isGloballyLockedOut(Number(all.data) - 1)) {
+          console.error('dashboard PIN global failure ceiling reached', Number(all.data) - 1);
+          // A paused attempt never reached the compare, so it takes back its row: retries during the
+          // pause neither extend it nor count toward this key's own lockout.
+          const forgot = await supabaseAdmin.rpc('forget_dashboard_pin_attempt', { p_key: key });
+          if (forgot.error) console.error('forget_dashboard_pin_attempt failed', forgot.error);
+          return globallyPaused();
+        }
       }
     }
   } else {

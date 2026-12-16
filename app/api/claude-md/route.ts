@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { isDashboardSession } from '@/lib/dashboard-session';
+import { isDashboardSessionLive } from '@/lib/dashboard-session';
 
 const GITHUB_RAW_URLS = [
   'https://raw.githubusercontent.com/fenlon11/headquarters/main/CLAUDE.md',
@@ -12,7 +12,7 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 export async function GET() {
   const cookieStore = await cookies();
-  if (!isDashboardSession(cookieStore)) {
+  if (!(await isDashboardSessionLive(cookieStore))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

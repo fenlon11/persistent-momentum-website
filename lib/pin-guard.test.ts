@@ -2,7 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { clientKey, isLockedOut, parsePinBody, pinMatches, PIN_MAX_FAILURES, PIN_WINDOW_MINUTES } from './pin-guard.ts';
+import {
+  clientKey,
+  isGloballyLockedOut,
+  isLockedOut,
+  parsePinBody,
+  pinMatches,
+  PIN_GLOBAL_MAX_FAILURES,
+  PIN_MAX_FAILURES,
+  PIN_WINDOW_MINUTES,
+} from './pin-guard.ts';
 
 const hex = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -41,4 +50,47 @@ test('clientKey hashes the first x-forwarded-for entry and never returns the raw
   assert.ok(!key.includes('203.0.113.7'));
   assert.match(key, /^[0-9a-f]{64}$/);
   assert.equal(clientKey(new Headers()), hex('unknown'));
+});
+
+// fenlon11/pmOS#3973
+const real = (ip: string) => clientKey(new Headers({ 'x-real-ip': ip }));
+
+test('isGloballyLockedOut trips at PIN_GLOBAL_MAX_FAILURES', () => {
+  assert.equal(PIN_GLOBAL_MAX_FAILURES, 50);
+  assert.equal(isGloballyLockedOut(49), false);
+  assert.equal(isGloballyLockedOut(50), true);
+  assert.equal(isGloballyLockedOut(51), true);
+});
+
+test('clientKey buckets IPv6 on its /64', () => {
+  assert.equal(real('2001:db8:1:2::1'), real('2001:db8:1:2:ffff:ffff:ffff:ffff'));
+  assert.equal(real('2001:db8:1:2::1'), real('2001:0DB8:0001:0002:0:0:0:1'));
+  assert.notEqual(real('2001:db8:1:2::1'), real('2001:db8:1:3::1'));
+  assert.equal(real('2001:db8:1:2::1'), hex('2001:db8:1:2::/64'));
+  assert.equal(real('::1'), hex('0:0:0:0::/64'));
+  assert.equal(real('fe80::1%eth0'), real('fe80::2'));
+});
+
+test('clientKey keys IPv4-mapped IPv6 on the IPv4 and leaves IPv4 keys unchanged', () => {
+  assert.equal(real('::ffff:203.0.113.7'), real('203.0.113.7'));
+  assert.equal(real('::FFFF:cb00:7107'), real('203.0.113.7'));
+  assert.equal(real('203.0.113.7'), hex('203.0.113.7'));
+  assert.equal(clientKey(new Headers({ 'x-forwarded-for': '::ffff:203.0.113.7' })), hex('203.0.113.7'));
+});
+
+test('clientKey keeps an unparseable address verbatim in its own bucket', () => {
+  assert.equal(real('2001:db8::1::2'), hex('2001:db8::1::2'));
+  assert.equal(real('1:2:3:4:5:6:7'), hex('1:2:3:4:5:6:7'));
+  assert.equal(real('::ffff:999.0.0.1'), hex('::ffff:999.0.0.1'));
+});
+
+test('clientKey prefers x-real-ip over x-forwarded-for and never returns a raw IP', () => {
+  const both = new Headers({ 'x-real-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7, 10.0.0.1' });
+  assert.equal(clientKey(both), hex('198.51.100.9'));
+  assert.equal(clientKey(new Headers({ 'x-real-ip': ' ', 'x-forwarded-for': '203.0.113.7' })), hex('203.0.113.7'));
+  for (const ip of ['198.51.100.9', '2001:db8:1:2::1']) {
+    const key = real(ip);
+    assert.match(key, /^[0-9a-f]{64}$/);
+    assert.ok(!key.includes(ip));
+  }
 });

@@ -1,11 +1,11 @@
 import { cookies } from 'next/headers';
-import { isDashboardSession } from '@/lib/dashboard-session';
+import { isDashboardSessionLive } from '@/lib/dashboard-session';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabasePlatform, isPlatformConfigured } from '@/lib/supabase-platform';
 
 async function checkAuth() {
   const cookieStore = await cookies();
-  return isDashboardSession(cookieStore);
+  return isDashboardSessionLive(cookieStore);
 }
 
 export async function PATCH(

@@ -5,6 +5,7 @@
 // Log out records a "signed out before" cutoff (fenlon11/pmOS#3977): a token issued before
 // it is rejected, so a copied cookie dies with the logout instead of living out its 24 h.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from './supabase.ts';
 
 export const SESSION_TTL_SECONDS = 86400;
@@ -58,9 +59,12 @@ function noAdminClient(): null {
 }
 
 // The last logout in epoch seconds, or null when nobody has logged out yet. Throws when unreadable.
-export async function readSignedOutBefore(): Promise<number | null> {
-  if (!supabaseAdmin) return noAdminClient();
-  const { data, error } = await supabaseAdmin
+// `client` is injectable so tests pass `null` and never reach the live database.
+export async function readSignedOutBefore(
+  client: SupabaseClient | null = supabaseAdmin,
+): Promise<number | null> {
+  if (!client) return noAdminClient();
+  const { data, error } = await client
     .from('dashboard_session_cutoff')
     .select('signed_out_before')
     .eq('id', 1)
@@ -73,12 +77,15 @@ export async function readSignedOutBefore(): Promise<number | null> {
 }
 
 // Moves the cutoff to `at` (the database keeps the later of the stored and new times). Throws on failure.
-export async function recordSignedOutBefore(at: Date): Promise<void> {
-  if (!supabaseAdmin) {
+export async function recordSignedOutBefore(
+  at: Date,
+  client: SupabaseClient | null = supabaseAdmin,
+): Promise<void> {
+  if (!client) {
     noAdminClient();
     return;
   }
-  const { error } = await supabaseAdmin.rpc('record_dashboard_logout', { p_at: at.toISOString() });
+  const { error } = await client.rpc('record_dashboard_logout', { p_at: at.toISOString() });
   if (error) throw error;
 }
 

@@ -2,7 +2,7 @@
 - [x] G1: The repo suite passes, including the new regression test
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=test
   EXPECT: REPO CHECK PASS
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3977; path=5159011c6eca/6 entries; EXPECT=matched; output-sha256=e68f6f3aa3d0a13f99d63eabe79aa1bd698899fbc14db26cb4b9a75c9a717f6e; output-bytes=117
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-3977; path=5159011c6eca/6 entries; EXPECT=matched; output-sha256=f3026e17f38818e1ced646240783d48677f4cf35ea2c1fc401969bee0a587210; output-bytes=117
 - [ ] G2: Reviewer re-runs the finding's evidence on the branch and confirms the symptom is gone (manual gate)
   EVIDENCE: pending
 

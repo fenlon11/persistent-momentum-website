@@ -5,6 +5,8 @@ import { createHmac } from 'node:crypto';
 import {
   createSessionToken,
   isDashboardSessionLive,
+  readSignedOutBefore,
+  recordSignedOutBefore,
   revokeDashboardSessions,
   verifySessionToken,
   SESSION_TTL_SECONDS,
@@ -20,6 +22,10 @@ beforeEach(() => {
 });
 
 const noCutoff = async () => null;
+// Every test passes its own reader/writer: the defaults use the real service-role client, which is
+// live whenever the shell exports Supabase creds, and a test logout would sign Matt out everywhere.
+const readNoClient = () => readSignedOutBefore(null);
+const writeNoClient = (at: Date) => recordSignedOutBefore(at, null);
 
 test('a fresh token verifies', async () => {
   const token = createSessionToken(NOW);
@@ -127,13 +133,13 @@ test('without Supabase, production builds (previews too) deny access and next de
   const cookie = { get: () => ({ value: createSessionToken() }) };
   setNodeEnv('production');
   process.env.VERCEL_ENV = 'production';
-  assert.equal(await isDashboardSessionLive(cookie), false);
+  assert.equal(await isDashboardSessionLive(cookie, readNoClient), false);
   process.env.VERCEL_ENV = 'preview';
-  assert.equal(await isDashboardSessionLive(cookie), false);
+  assert.equal(await isDashboardSessionLive(cookie, readNoClient), false);
   delete process.env.VERCEL_ENV;
-  assert.equal(await isDashboardSessionLive(cookie), false);
+  assert.equal(await isDashboardSessionLive(cookie, readNoClient), false);
   setNodeEnv('development');
-  assert.equal(await isDashboardSessionLive(cookie), true);
+  assert.equal(await isDashboardSessionLive(cookie, readNoClient), true);
 });
 
 test('logout with a live session records the cutoff at the logout time', async () => {
@@ -177,7 +183,7 @@ test('without Supabase, a production build\'s logout fails and next dev\'s succe
   const token = createSessionToken();
   setNodeEnv('production');
   process.env.VERCEL_ENV = 'preview';
-  assert.equal(await revokeDashboardSessions(token), 'failed');
+  assert.equal(await revokeDashboardSessions(token, readNoClient, writeNoClient), 'failed');
   setNodeEnv('development');
-  assert.equal(await revokeDashboardSessions(token), 'recorded');
+  assert.equal(await revokeDashboardSessions(token, readNoClient, writeNoClient), 'recorded');
 });

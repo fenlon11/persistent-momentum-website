@@ -24,6 +24,8 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.record_dashboard_logout(timestamptz) FROM public, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_dashboard_logout(timestamptz) TO service_role;
--- rollback: GRANT EXECUTE ON FUNCTION public.record_dashboard_logout(timestamptz) TO public, anon, authenticated;
+-- Full rollback = the two DROP lines (the function is created in this file). The GRANT line is only
+-- the literal inverse of the REVOKE: never run it alone, it would open the RPC to anon/authenticated.
 -- rollback: DROP FUNCTION IF EXISTS public.record_dashboard_logout(timestamptz);
 -- rollback: DROP TABLE IF EXISTS public.dashboard_session_cutoff;
+-- rollback: GRANT EXECUTE ON FUNCTION public.record_dashboard_logout(timestamptz) TO public, anon, authenticated;

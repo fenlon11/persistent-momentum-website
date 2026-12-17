@@ -6,6 +6,7 @@
 // NOTIFICATION_EMAIL. HubSpot or email failing never drops the lead.
 import { z } from 'zod';
 import { AUDIT_MAX, BANDS, QUESTIONS } from './self-audit.ts';
+import { COMPANY_SIZES } from './company-sizes.ts';
 
 export const HUBSPOT_PORTAL_ID = '247620603';
 export const CONVERSION_FORM = 'consulting_inquiry';
@@ -15,8 +16,8 @@ export const INTRO_CALL_URL = 'https://meetings-na2.hubspot.com/persistent';
 export const CONSENT_TO_PROCESS_TEXT =
   'Persistent Momentum will use the information you provide to respond to your inquiry, as described in our privacy policy.';
 
-// HubSpot's default `numemployees` stored values (read 2026-10-10). Sent exactly as HubSpot stores them.
-export const COMPANY_SIZES = ['1-5', '5-25', '25-50', '50-100', '100-500', '500-1000', '1000+'] as const;
+// HubSpot's default `numemployees` stored values, shared with the newsletter sign-up (lib/company-sizes.ts).
+export { COMPANY_SIZES };
 
 // Where a visitor came from before /consulting (fenlon11/pmOS#3655). Saved in contact_submissions.referrer;
 // `source` stays 'consulting' because the acquisition ingest counts inquiries by it.

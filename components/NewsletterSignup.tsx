@@ -2,7 +2,8 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { COMMUNICATIONS_TEXT, CONSENT_TO_PROCESS_PARTS, NEWSLETTER_NAME, SUCCESS_MESSAGE } from '@/lib/newsletter-copy';
+import { COMMUNICATIONS_TEXT, CONSENT_TO_PROCESS_PARTS, errorField, NEWSLETTER_NAME, SUCCESS_MESSAGE } from '@/lib/newsletter-copy';
+import { COMPANY_SIZES } from '@/lib/company-sizes';
 
 // Newsletter signup (fenlon11/pmOS#682). Posts to /api/newsletter, which submits to the PM
 // HubSpot form and keeps a Supabase backup. `tone` follows the section background: dark for the
@@ -19,13 +20,16 @@ export default function NewsletterSignup({
   const id = useId();
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<'email' | 'companySize'>('email');
   const [message, setMessage] = useState<string>(SUCCESS_MESSAGE);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const companySize = data.get('companySize');
     setState('sending');
     setError(null);
+    setFailed('email');
     try {
       const res = await fetch('/api/newsletter', {
         method: 'POST',
@@ -36,6 +40,8 @@ export default function NewsletterSignup({
           website: data.get('website') ?? '',
           pageUri: window.location.href,
           pageName: document.title,
+          // Optional (fenlon11/pmOS#3984): sent only when the reader picked a size.
+          ...(companySize ? { companySize } : {}),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -44,6 +50,7 @@ export default function NewsletterSignup({
         setState('done');
         return;
       }
+      setFailed(errorField(json.fields));
       setError(json.fields?.email ?? Object.values(json.fields ?? {})[0] ?? json.error ?? 'Something went wrong. Please try again.');
     } catch {
       setError('Something went wrong. Please try again.');
@@ -112,11 +119,37 @@ export default function NewsletterSignup({
           required
           autoComplete="email"
           placeholder="you@company.com"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-invalid={error && failed === 'email' ? true : undefined}
+          aria-describedby={error && failed === 'email' ? `${id}-error` : undefined}
           className="w-full min-w-0 flex-1 px-4 py-3.5 text-base"
           style={inputStyle}
         />
+      </div>
+
+      {/* The optional size sits before Subscribe, on screen and in tab order, so a reader passes it
+          before submitting (fenlon11/pmOS#3984). */}
+      <div className={`mt-3 flex flex-col gap-3 ${compact ? 'lg:flex-row lg:items-end' : 'sm:flex-row sm:items-end'}`}>
+        <div className="min-w-0 flex-1">
+          <label htmlFor={`${id}-company-size`} className="mb-2 block text-sm font-medium" style={{ color: muted }}>
+            Company size (optional)
+          </label>
+          <select
+            id={`${id}-company-size`}
+            name="companySize"
+            defaultValue=""
+            aria-invalid={error && failed === 'companySize' ? true : undefined}
+            aria-describedby={error && failed === 'companySize' ? `${id}-error` : undefined}
+            className="w-full min-w-0 px-4 py-3.5 text-base"
+            style={{ ...inputStyle, colorScheme: dark ? 'dark' : 'light' }}
+          >
+            <option value="">Prefer not to say</option>
+            {COMPANY_SIZES.map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </div>
         <button
           type="submit"
           disabled={state === 'sending'}

@@ -17,6 +17,7 @@ import {
   NEWSLETTER_SUBSCRIPTION_TYPE_ID,
   SUCCESS_MESSAGE,
 } from './newsletter-copy.ts';
+import { COMPANY_SIZES } from './company-sizes.ts';
 
 export * from './newsletter-copy.ts';
 
@@ -27,6 +28,11 @@ export const signupSchema = z.object({
   website: z.string().optional().default(''),
   pageUri: z.string().url().max(2000).optional(),
   pageName: z.string().max(300).optional(),
+  // Optional (fenlon11/pmOS#3984). The form's "Prefer not to say" option posts "", read as absent.
+  companySize: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(COMPANY_SIZES, { message: 'Please choose a company size' }).optional(),
+  ),
 });
 
 export type SignupRow = {
@@ -35,6 +41,9 @@ export type SignupRow = {
   page_uri: string | null;
   hubspot_status: number | null;
   hubspot_error: string | null;
+  // One of COMPANY_SIZES; absent (stored null) when the reader skipped it (fenlon11/pmOS#3984). Site row
+  // only: neither the HubSpot nor the PW payload carries it.
+  company_size?: string | null;
   // Present only when PW is a destination, so a deploy that lands before the pw_* columns
   // migration still saves HubSpot-only rows.
   pw_status?: number | null;
@@ -116,6 +125,9 @@ export async function handleSignup(body: unknown, hutk: string | undefined, deps
     email: input.email,
     firstname: input.firstname || null,
     page_uri: input.pageUri ?? null,
+    // Only when chosen, so a deploy that lands before the company_size migration still saves rows that
+    // skip it; an absent key stores null. saveRow covers the rows that chose one.
+    ...(input.companySize ? { company_size: input.companySize } : {}),
     hubspot_status: null,
     hubspot_error: null,
   };
@@ -155,13 +167,26 @@ export async function handleSignup(body: unknown, hutk: string | undefined, deps
   else result = (hubspot ?? pw) as SignupResult;
 
   try {
-    await deps.save(row);
+    await saveRow(deps, row, log);
   } catch (err) {
     log('[newsletter] Supabase save failed', err);
     // A destination has the address, so the signup still counts. If none has it, say so.
     if (result.status >= 500) return { status: 500, body: { error: RETRY_MESSAGE } };
   }
   return result;
+}
+
+// A size the database refuses (the company_size migration not yet applied) drops only the size, never
+// the backup row (fenlon11/pmOS#3984).
+async function saveRow(deps: SignupDeps, row: SignupRow, log: (...args: unknown[]) => void) {
+  try {
+    await deps.save(row);
+  } catch (err) {
+    if (!row.company_size || !String(err).includes('company_size')) throw err;
+    log('[newsletter] company_size refused; saving the row without it', err);
+    const { company_size: _size, ...rest } = row;
+    await deps.save(rest);
+  }
 }
 
 async function submitToPw(

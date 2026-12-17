@@ -35,8 +35,9 @@ export function isGloballyLockedOut(recentFailures: number): boolean {
 
 // The route fails closed when the failure counter is unreachable under any production build: Vercel
 // production, Vercel previews and `next start` (fenlon11/pmOS#4003). Only `next dev` and tests skip it.
-export function limiterFailsClosed(env: { NODE_ENV?: string }): boolean {
-  return env.NODE_ENV === 'production';
+// VERCEL_ENV=production also fails closed on its own, so Vercel production never depends on NODE_ENV alone.
+export function limiterFailsClosed(env: { NODE_ENV?: string; VERCEL_ENV?: string }): boolean {
+  return env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
 }
 
 // Eight 16-bit groups of an IPv6 address (`::` expanded, a trailing dotted IPv4 folded in), or null.

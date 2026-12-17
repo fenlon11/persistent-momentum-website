@@ -99,7 +99,11 @@ test('clientKey prefers x-real-ip over x-forwarded-for and never returns a raw I
 test('limiterFailsClosed is true under any production build, previews included (fenlon11/pmOS#4003)', () => {
   assert.equal(limiterFailsClosed({ NODE_ENV: 'production' }), true);
   // The old predicate (VERCEL_ENV === 'production') let a preview fail open.
-  assert.equal(limiterFailsClosed({ NODE_ENV: 'production', VERCEL_ENV: 'preview' } as { NODE_ENV?: string }), true);
+  assert.equal(limiterFailsClosed({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }), true);
+  // Vercel production fails closed even if NODE_ENV is missing or non-standard.
+  assert.equal(limiterFailsClosed({ VERCEL_ENV: 'production' }), true);
+  assert.equal(limiterFailsClosed({ NODE_ENV: 'development', VERCEL_ENV: 'production' }), true);
+  assert.equal(limiterFailsClosed({ VERCEL_ENV: 'preview' }), false);
   assert.equal(limiterFailsClosed({ NODE_ENV: 'development' }), false);
   assert.equal(limiterFailsClosed({}), false);
 });

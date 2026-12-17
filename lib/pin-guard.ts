@@ -33,6 +33,12 @@ export function isGloballyLockedOut(recentFailures: number): boolean {
   return recentFailures >= PIN_GLOBAL_MAX_FAILURES;
 }
 
+// The route fails closed when the failure counter is unreachable under any production build: Vercel
+// production, Vercel previews and `next start` (fenlon11/pmOS#4003). Only `next dev` and tests skip it.
+export function limiterFailsClosed(env: { NODE_ENV?: string }): boolean {
+  return env.NODE_ENV === 'production';
+}
+
 // Eight 16-bit groups of an IPv6 address (`::` expanded, a trailing dotted IPv4 folded in), or null.
 function ipv6Groups(ip: string): number[] | null {
   let s = ip.split('%')[0].toLowerCase();

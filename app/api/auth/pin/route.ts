@@ -7,12 +7,21 @@ import {
   SESSION_TTL_SECONDS,
   verifyDeviceToken,
 } from '@/lib/dashboard-session';
-import { clientKey, isGloballyLockedOut, isLockedOut, parsePinBody, pinMatches, PIN_WINDOW_MINUTES } from '@/lib/pin-guard';
+import {
+  clientKey,
+  isGloballyLockedOut,
+  isLockedOut,
+  limiterFailsClosed,
+  parsePinBody,
+  pinMatches,
+  PIN_WINDOW_MINUTES,
+} from '@/lib/pin-guard';
 import { supabaseAdmin } from '@/lib/supabase';
 
-// Production fails closed when the failure counter is unreachable; local dev has no creds and skips it.
+// Any production build (Vercel production, previews, `next start`) fails closed when the failure counter
+// is unreachable; `next dev` has no creds and skips it.
 function limiterUnavailable() {
-  return process.env.VERCEL_ENV === 'production'
+  return limiterFailsClosed(process.env)
     ? NextResponse.json({ success: false, error: 'Login is unavailable. Try again later.' }, { status: 503 })
     : null;
 }

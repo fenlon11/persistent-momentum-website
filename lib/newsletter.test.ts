@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { errorField } from './newsletter-copy.ts';
+import { clientKey } from './pin-guard.ts';
 import {
   COMMUNICATIONS_TEXT,
   CONFIRM_MESSAGE,
@@ -400,4 +401,29 @@ test('company size: before the migration, a refused size still saves the row wit
   const res2 = await handleSignup({ ...valid, companySize: '5-25' }, undefined, other.deps);
   assert.equal(other.saved.length, 0);
   assert.equal(res2.status, 500);
+});
+
+// fenlon11/pmOS#3994: the newsletter and consulting routes key this limiter on clientKey, so a client
+// rotating addresses inside one IPv6 /64, or spoofing the leading x-forwarded-for entry under a
+// constant x-real-ip, still hits the 5-per-window limit.
+const rawForwardedKey = (h: Headers) => h.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+
+function sixthAllowed(key: (h: Headers) => string, headers: Headers[]): boolean {
+  const allow = createRateLimiter();
+  return headers.map((h) => allow(key(h), 0)).at(-1)!;
+}
+
+const rotatingSlash64 = [1, 2, 3, 4, 5, 6].map((n) => new Headers({ 'x-forwarded-for': `2001:db8:1:2::${n}` }));
+const spoofedForwardedFor = [1, 2, 3, 4, 5, 6].map(
+  (n) => new Headers({ 'x-real-ip': '198.51.100.7', 'x-forwarded-for': `203.0.113.${n}, 198.51.100.7` }),
+);
+
+test('rate limit: rotating addresses inside one IPv6 /64 share one bucket', () => {
+  assert.equal(sixthAllowed(clientKey, rotatingSlash64), false);
+  assert.equal(sixthAllowed(rawForwardedKey, rotatingSlash64), true); // the pre-#3994 route key
+});
+
+test('rate limit: a constant x-real-ip wins over a spoofed leading x-forwarded-for', () => {
+  assert.equal(sixthAllowed(clientKey, spoofedForwardedFor), false);
+  assert.equal(sixthAllowed(rawForwardedKey, spoofedForwardedFor), true); // the pre-#3994 route key
 });

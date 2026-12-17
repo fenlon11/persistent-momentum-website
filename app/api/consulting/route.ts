@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { BAND_TITLES, handleInquiry, NEEDS, TIMEOUT_MS, withTimeout, type Inquiry, type InquiryRow, type Referrer } from '@/lib/consulting';
 import { createRateLimiter } from '@/lib/newsletter';
 import { liveFormGuid } from '@/lib/live-forms';
+import { clientKey } from '@/lib/pin-guard';
 
 // Consulting inquiry → Supabase + HubSpot form + email notification (fenlon11/pmOS#683). Logic
 // lives in lib/consulting.ts so it can be unit-tested without Next.
@@ -45,7 +46,7 @@ async function notify(inquiry: Inquiry, referrer: Referrer) {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const key = clientKey(request.headers);
 
   let body: unknown;
   try {
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     fetch,
     save,
     notify,
-    allow: () => allow(ip),
+    allow: () => allow(key),
     // The host the browser asked for: behind a proxy or `next start` on another address, nextUrl.origin can
     // read localhost while the page (and its referrer) is on the real host. A proxy chain lists hosts; the
     // first is the client's.

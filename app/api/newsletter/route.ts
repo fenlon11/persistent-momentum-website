@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase';
 import { createRateLimiter, handleSignup, newsletterDestination, type SignupRow } from '@/lib/newsletter';
 import { liveFormGuid } from '@/lib/live-forms';
+import { clientKey } from '@/lib/pin-guard';
 
 // Newsletter signup → HubSpot form and/or Persistent Workforce + Supabase backup (fenlon11/pmOS#682, fenlon11/pmOS#2706). Logic lives in
 // lib/newsletter.ts so it can be unit-tested without Next.
@@ -14,8 +15,7 @@ async function save(row: SignupRow) {
 }
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  if (!allow(ip)) {
+  if (!allow(clientKey(request.headers))) {
     return NextResponse.json({ error: 'Too many attempts. Please try again in a few minutes.' }, { status: 429 });
   }
 

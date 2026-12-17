@@ -1,6 +1,12 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { createSessionToken, SESSION_TTL_SECONDS } from '@/lib/dashboard-session';
+import {
+  createDeviceToken,
+  createSessionToken,
+  DEVICE_TTL_SECONDS,
+  SESSION_TTL_SECONDS,
+  verifyDeviceToken,
+} from '@/lib/dashboard-session';
 import { clientKey, isGloballyLockedOut, isLockedOut, parsePinBody, pinMatches, PIN_WINDOW_MINUTES } from '@/lib/pin-guard';
 import { supabaseAdmin } from '@/lib/supabase';
 
@@ -45,6 +51,10 @@ export async function POST(request: Request) {
   }
 
   const key = clientKey(request.headers);
+  const cookieStore = await cookies();
+  // A browser that logged in before skips only the global ceiling (fenlon11/pmOS#3987); its own
+  // per-key limit still applies.
+  const trustedDevice = verifyDeviceToken(cookieStore.get('dashboard_device')?.value);
   if (supabaseAdmin) {
     // Cheap check first, so a locked-out client adds no rows.
     const before = await supabaseAdmin.rpc('dashboard_pin_recent_failures', { p_key: key });
@@ -64,7 +74,7 @@ export async function POST(request: Request) {
         if (closed) return closed;
       } else if (isLockedOut(Number(after.data) - 1)) {
         return lockedOut();
-      } else {
+      } else if (!trustedDevice) {
         // Global ceiling across every key (fenlon11/pmOS#3973): address rotation gets 5 guesses per key,
         // but never more than PIN_GLOBAL_MAX_FAILURES per window in total. Own row excluded, as above.
         const all = await supabaseAdmin.rpc('dashboard_pin_recent_failures_all');
@@ -96,13 +106,19 @@ export async function POST(request: Request) {
     if (forgot.error) console.error('forget_dashboard_pin_attempt failed', forgot.error);
   }
 
-  const cookieStore = await cookies();
   cookieStore.set('dashboard_session', createSessionToken(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
+  });
+  cookieStore.set('dashboard_device', createDeviceToken(), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: DEVICE_TTL_SECONDS,
   });
 
   return NextResponse.json({ success: true });

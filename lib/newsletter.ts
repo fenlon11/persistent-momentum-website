@@ -126,7 +126,7 @@ export async function handleSignup(body: unknown, hutk: string | undefined, deps
     firstname: input.firstname || null,
     page_uri: input.pageUri ?? null,
     // Only when chosen, so a deploy that lands before the company_size migration still saves rows that
-    // skip it; an absent key stores null.
+    // skip it; an absent key stores null. saveRow covers the rows that chose one.
     ...(input.companySize ? { company_size: input.companySize } : {}),
     hubspot_status: null,
     hubspot_error: null,
@@ -167,13 +167,26 @@ export async function handleSignup(body: unknown, hutk: string | undefined, deps
   else result = (hubspot ?? pw) as SignupResult;
 
   try {
-    await deps.save(row);
+    await saveRow(deps, row, log);
   } catch (err) {
     log('[newsletter] Supabase save failed', err);
     // A destination has the address, so the signup still counts. If none has it, say so.
     if (result.status >= 500) return { status: 500, body: { error: RETRY_MESSAGE } };
   }
   return result;
+}
+
+// A size the database refuses (the company_size migration not yet applied) drops only the size, never
+// the backup row (fenlon11/pmOS#3984).
+async function saveRow(deps: SignupDeps, row: SignupRow, log: (...args: unknown[]) => void) {
+  try {
+    await deps.save(row);
+  } catch (err) {
+    if (!row.company_size || !String(err).includes('company_size')) throw err;
+    log('[newsletter] company_size refused; saving the row without it', err);
+    const { company_size: _size, ...rest } = row;
+    await deps.save(rest);
+  }
 }
 
 async function submitToPw(

@@ -24,3 +24,9 @@ export const SUCCESS_MESSAGE = "You're in. The next issue lands in your inbox.";
 // Shown when Persistent Workforce took the address: its double opt-in sends a confirm email first
 // (fenlon11/pmOS#2706).
 export const CONFIRM_MESSAGE = 'Almost done. Check your inbox to confirm your subscription.';
+
+// Which form field a failed sign-up's error belongs to (fenlon11/pmOS#3984), so the form marks that
+// field invalid. A size error goes on the size select; anything else stays on the email input.
+export function errorField(fields: Record<string, unknown> | undefined): 'email' | 'companySize' {
+  return fields && !('email' in fields) && 'companySize' in fields ? 'companySize' : 'email';
+}

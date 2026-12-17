@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import Link from 'next/link';
 import { COMMUNICATIONS_TEXT, CONSENT_TO_PROCESS_PARTS, NEWSLETTER_NAME, SUCCESS_MESSAGE } from '@/lib/newsletter-copy';
+import { COMPANY_SIZES } from '@/lib/company-sizes';
 
 // Newsletter signup (fenlon11/pmOS#682). Posts to /api/newsletter, which submits to the PM
 // HubSpot form and keeps a Supabase backup. `tone` follows the section background: dark for the
@@ -24,6 +25,7 @@ export default function NewsletterSignup({
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const companySize = data.get('companySize');
     setState('sending');
     setError(null);
     try {
@@ -36,6 +38,8 @@ export default function NewsletterSignup({
           website: data.get('website') ?? '',
           pageUri: window.location.href,
           pageName: document.title,
+          // Optional (fenlon11/pmOS#3984): sent only when the reader picked a size.
+          ...(companySize ? { companySize } : {}),
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -125,6 +129,26 @@ export default function NewsletterSignup({
         >
           {state === 'sending' ? 'Subscribing…' : 'Subscribe'}
         </button>
+      </div>
+
+      <div className="mt-3">
+        <label htmlFor={`${id}-company-size`} className="mb-2 block text-sm font-medium" style={{ color: muted }}>
+          Company size (optional)
+        </label>
+        <select
+          id={`${id}-company-size`}
+          name="companySize"
+          defaultValue=""
+          className="w-full min-w-0 sm:w-56 px-4 py-3 text-base"
+          style={{ ...inputStyle, colorScheme: dark ? 'dark' : 'light' }}
+        >
+          <option value="">Prefer not to say</option>
+          {COMPANY_SIZES.map((size) => (
+            <option key={size} value={size}>
+              {size}
+            </option>
+          ))}
+        </select>
       </div>
 
       {error && (

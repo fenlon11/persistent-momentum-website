@@ -20,6 +20,7 @@ import {
   type SignupRow,
 } from './newsletter.ts';
 import { liveFormGuid } from './live-forms.ts';
+import { COMPANY_SIZES } from './company-sizes.ts';
 
 const GUID = '00000000-0000-0000-0000-000000000000';
 
@@ -290,4 +291,63 @@ test('destination parsing: only both and pw switch away from hubspot', () => {
 test('privacy page names Persistent Workforce', () => {
   const page = readFileSync(new URL('../app/privacy/page.tsx', import.meta.url), 'utf8');
   assert.match(page, /stored in Persistent Workforce/);
+});
+
+// --- Company size (fenlon11/pmOS#3984) ---
+
+test('company size absent: saved as null, 200', async () => {
+  const h = dual(ok, ok);
+  const res = await handleSignup(valid, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved.length, 1);
+  assert.ok('company_size' in h.saved[0]);
+  assert.equal(h.saved[0].company_size, null);
+});
+
+test('company size: each of the seven sizes is saved as sent', async () => {
+  assert.deepEqual([...COMPANY_SIZES], ['1-5', '5-25', '25-50', '50-100', '100-500', '500-1000', '1000+']);
+  for (const size of COMPANY_SIZES) {
+    const h = dual(ok, ok);
+    const res = await handleSignup({ ...valid, companySize: size }, undefined, h.deps);
+    assert.equal(res.status, 200, size);
+    assert.equal(h.saved[0].company_size, size);
+  }
+});
+
+test('company size unknown: 400 with fields.companySize, nothing sent or saved', async () => {
+  for (const size of ['7', '10-20', 'small', 5]) {
+    const h = dual(ok, ok);
+    const res = await handleSignup({ ...valid, companySize: size }, undefined, h.deps);
+    assert.equal(res.status, 400);
+    assert.equal(typeof (res.body.fields as Record<string, string>).companySize, 'string');
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.saved.length, 0);
+  }
+});
+
+test('company size "" (Prefer not to say): treated as absent', async () => {
+  const h = dual(ok, ok);
+  const res = await handleSignup({ ...valid, companySize: '' }, undefined, h.deps);
+  assert.equal(res.status, 200);
+  assert.equal(h.saved[0].company_size, null);
+});
+
+test('company size never leaves the site: PW and HubSpot bodies are unchanged', async () => {
+  const h = dual(ok, ok);
+  await handleSignup({ ...valid, companySize: '5-25' }, 'abc123', h.deps);
+  assert.deepEqual(h.to('pw')[0].body, { slug: SLUG, email: 'reader@test.example', name: 'Ada' });
+  const hs = h.to('hubspot')[0].body as Payload;
+  assert.deepEqual(
+    hs.fields.map((f) => f.name),
+    ['email', 'firstname', 'pm_conversion_form', 'hs_persona'],
+  );
+  assert.ok(!JSON.stringify(h.calls).includes('5-25'));
+  assert.equal(h.saved[0].company_size, '5-25');
+});
+
+test('migration allows exactly the seven sizes or null', () => {
+  const sql = readFileSync(new URL('../supabase/migrations/20261217060000_newsletter_signups_company_size.sql', import.meta.url), 'utf8');
+  const listed = [...sql.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(listed, [...COMPANY_SIZES]);
+  assert.match(sql, /company_size IS NULL OR company_size IN/);
 });

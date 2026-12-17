@@ -17,6 +17,7 @@ import {
   NEWSLETTER_SUBSCRIPTION_TYPE_ID,
   SUCCESS_MESSAGE,
 } from './newsletter-copy.ts';
+import { COMPANY_SIZES } from './company-sizes.ts';
 
 export * from './newsletter-copy.ts';
 
@@ -27,6 +28,11 @@ export const signupSchema = z.object({
   website: z.string().optional().default(''),
   pageUri: z.string().url().max(2000).optional(),
   pageName: z.string().max(300).optional(),
+  // Optional (fenlon11/pmOS#3984). The form's "Prefer not to say" option posts "", read as absent.
+  companySize: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.enum(COMPANY_SIZES, { message: 'Please choose a company size' }).optional(),
+  ),
 });
 
 export type SignupRow = {
@@ -35,6 +41,9 @@ export type SignupRow = {
   page_uri: string | null;
   hubspot_status: number | null;
   hubspot_error: string | null;
+  // One of COMPANY_SIZES, or null when the reader skipped it (fenlon11/pmOS#3984). Site row only:
+  // neither the HubSpot nor the PW payload carries it.
+  company_size?: string | null;
   // Present only when PW is a destination, so a deploy that lands before the pw_* columns
   // migration still saves HubSpot-only rows.
   pw_status?: number | null;
@@ -116,6 +125,7 @@ export async function handleSignup(body: unknown, hutk: string | undefined, deps
     email: input.email,
     firstname: input.firstname || null,
     page_uri: input.pageUri ?? null,
+    company_size: input.companySize ?? null,
     hubspot_status: null,
     hubspot_error: null,
   };

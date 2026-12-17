@@ -3,12 +3,15 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
+  createDeviceToken,
   createSessionToken,
   isDashboardSessionLive,
   readSignedOutBefore,
   recordSignedOutBefore,
   revokeDashboardSessions,
+  verifyDeviceToken,
   verifySessionToken,
+  DEVICE_TTL_SECONDS,
   SESSION_TTL_SECONDS,
 } from './dashboard-session.ts';
 
@@ -186,4 +189,39 @@ test('without Supabase, a production build\'s logout fails and next dev\'s succe
   assert.equal(await revokeDashboardSessions(token, readNoClient, writeNoClient), 'failed');
   setNodeEnv('development');
   assert.equal(await revokeDashboardSessions(token, readNoClient, writeNoClient), 'recorded');
+});
+
+// fenlon11/pmOS#3987: trusted-device token, domain-separated from the session token.
+test('a fresh device token verifies until it expires', () => {
+  const token = createDeviceToken(NOW);
+  assert.equal(DEVICE_TTL_SECONDS, 7_776_000);
+  assert.equal(verifyDeviceToken(token, NOW + 1000), true);
+  assert.equal(verifyDeviceToken(token, NOW + (DEVICE_TTL_SECONDS - 1) * 1000), true);
+  assert.equal(verifyDeviceToken(token, NOW + DEVICE_TTL_SECONDS * 1000), false);
+  assert.equal(verifyDeviceToken(undefined, NOW), false);
+  assert.equal(verifyDeviceToken('', NOW), false);
+});
+
+test('a tampered device token fails', () => {
+  const [expiry, sig] = createDeviceToken(NOW).split('.');
+  assert.equal(verifyDeviceToken(`${Number(expiry) - 60}.${sig}`, NOW), false);
+  const flipped = sig.slice(0, -1) + (sig.endsWith('0') ? '1' : '0');
+  assert.equal(verifyDeviceToken(`${expiry}.${flipped}`, NOW), false);
+  assert.equal(verifyDeviceToken(`${expiry}.${sig}.x`, NOW), false);
+});
+
+test('session and device tokens are not interchangeable', () => {
+  assert.equal(verifyDeviceToken(createSessionToken(NOW), NOW + 1000), false);
+  assert.equal(verifySessionToken(createDeviceToken(NOW), NOW + 1000), false);
+  // Same expiry, so only the domain separation can tell them apart.
+  const deviceAtSessionExpiry = createDeviceToken(NOW - (DEVICE_TTL_SECONDS - SESSION_TTL_SECONDS) * 1000);
+  assert.equal(deviceAtSessionExpiry.split('.')[0], createSessionToken(NOW).split('.')[0]);
+  assert.equal(verifySessionToken(deviceAtSessionExpiry, NOW), false);
+  assert.notEqual(deviceAtSessionExpiry, createSessionToken(NOW));
+});
+
+test('changing the PIN invalidates device tokens', () => {
+  const token = createDeviceToken(NOW);
+  process.env.DASHBOARD_PIN = 'another-pin';
+  assert.equal(verifyDeviceToken(token, NOW), false);
 });

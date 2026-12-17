@@ -28,6 +28,33 @@ export function createSessionToken(now: number = Date.now()): string {
   return `${expiry}.${sign(expiry, key)}`;
 }
 
+// Trusted-device cookie (fenlon11/pmOS#3987): a browser that has logged in before skips the global
+// PIN failure ceiling, so an attacker holding it tripped cannot lock the owner out. Same key as the
+// session, so rotating DASHBOARD_PIN or SUPABASE_SERVICE_ROLE_KEY invalidates every device token too.
+// Domain-separated: it signs `device:<expiry>`, so a session token never verifies as a device token
+// and a device token never verifies as a session token.
+export const DEVICE_TTL_SECONDS = 90 * 86400;
+
+export function createDeviceToken(now: number = Date.now()): string {
+  const key = sessionKey();
+  if (!key) throw new Error('Dashboard session key not configured');
+  const expiry = String(Math.floor(now / 1000) + DEVICE_TTL_SECONDS);
+  return `${expiry}.${sign(`device:${expiry}`, key)}`;
+}
+
+export function verifyDeviceToken(token: string | undefined, now: number = Date.now()): boolean {
+  const key = sessionKey();
+  if (!key || !token) return false;
+  const match = /^(\d{1,12})\.([0-9a-f]{64})$/.exec(token);
+  if (!match) return false;
+  const [, expiry, sig] = match;
+  const expected = Buffer.from(sign(`device:${expiry}`, key), 'hex');
+  if (!timingSafeEqual(Buffer.from(sig, 'hex'), expected)) return false;
+  const nowSeconds = Math.floor(now / 1000);
+  const exp = Number(expiry);
+  return exp > nowSeconds && exp <= nowSeconds + DEVICE_TTL_SECONDS;
+}
+
 // signedOutBefore: epoch seconds of the last logout. Issue time = expiry - SESSION_TTL_SECONDS.
 // Both are whole seconds, so a token issued in the logout's own second is rejected too: keeping it
 // would let a copy minted just before the logout survive. A sign-in in that same second has to

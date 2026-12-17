@@ -41,8 +41,8 @@ export type SignupRow = {
   page_uri: string | null;
   hubspot_status: number | null;
   hubspot_error: string | null;
-  // One of COMPANY_SIZES, or null when the reader skipped it (fenlon11/pmOS#3984). Site row only:
-  // neither the HubSpot nor the PW payload carries it.
+  // One of COMPANY_SIZES; absent (stored null) when the reader skipped it (fenlon11/pmOS#3984). Site row
+  // only: neither the HubSpot nor the PW payload carries it.
   company_size?: string | null;
   // Present only when PW is a destination, so a deploy that lands before the pw_* columns
   // migration still saves HubSpot-only rows.
@@ -125,7 +125,9 @@ export async function handleSignup(body: unknown, hutk: string | undefined, deps
     email: input.email,
     firstname: input.firstname || null,
     page_uri: input.pageUri ?? null,
-    company_size: input.companySize ?? null,
+    // Only when chosen, so a deploy that lands before the company_size migration still saves rows that
+    // skip it; an absent key stores null.
+    ...(input.companySize ? { company_size: input.companySize } : {}),
     hubspot_status: null,
     hubspot_error: null,
   };

@@ -295,13 +295,14 @@ test('privacy page names Persistent Workforce', () => {
 
 // --- Company size (fenlon11/pmOS#3984) ---
 
-test('company size absent: saved as null, 200', async () => {
+// An absent key inserts as null (the column has no default), and keeps saving if the code deploys
+// before the migration.
+test('company size absent: no company_size key on the row (stored null), 200', async () => {
   const h = dual(ok, ok);
   const res = await handleSignup(valid, undefined, h.deps);
   assert.equal(res.status, 200);
   assert.equal(h.saved.length, 1);
-  assert.ok('company_size' in h.saved[0]);
-  assert.equal(h.saved[0].company_size, null);
+  assert.ok(!('company_size' in h.saved[0]));
 });
 
 test('company size: each of the seven sizes is saved as sent', async () => {
@@ -325,11 +326,11 @@ test('company size unknown: 400 with fields.companySize, nothing sent or saved',
   }
 });
 
-test('company size "" (Prefer not to say): treated as absent', async () => {
+test('company size "" (Prefer not to say): treated as absent, no key', async () => {
   const h = dual(ok, ok);
   const res = await handleSignup({ ...valid, companySize: '' }, undefined, h.deps);
   assert.equal(res.status, 200);
-  assert.equal(h.saved[0].company_size, null);
+  assert.ok(!('company_size' in h.saved[0]));
 });
 
 test('company size never leaves the site: PW and HubSpot bodies are unchanged', async () => {
@@ -350,4 +351,6 @@ test('migration allows exactly the seven sizes or null', () => {
   const listed = [...sql.matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(listed, [...COMPANY_SIZES]);
   assert.match(sql, /company_size IS NULL OR company_size IN/);
+  // No default, so a row that omits the key stores null.
+  assert.doesNotMatch(sql.replace(/--.*$/gm, ''), /\bDEFAULT\b/i);
 });

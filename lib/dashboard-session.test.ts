@@ -145,6 +145,15 @@ test('without Supabase, production builds (previews too) deny access and next de
   assert.equal(await isDashboardSessionLive(cookie, readNoClient), true);
 });
 
+// fenlon11/pmOS#4064: the cutoff guard fails closed on the same signals as the PIN limiter.
+test('without Supabase, VERCEL_ENV=production alone fails closed; with neither set the cutoff reads null', async () => {
+  process.env.VERCEL_ENV = 'production';
+  await assert.rejects(readSignedOutBefore(null));
+  await assert.rejects(recordSignedOutBefore(new Date(), null));
+  delete process.env.VERCEL_ENV;
+  assert.equal(await readSignedOutBefore(null), null);
+});
+
 test('logout with a live session records the cutoff at the logout time', async () => {
   const token = createSessionToken(NOW);
   const writes: Date[] = [];

@@ -7,6 +7,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from './supabase.ts';
+import { limiterFailsClosed } from './pin-guard.ts';
 
 export const SESSION_TTL_SECONDS = 86400;
 
@@ -77,11 +78,12 @@ export function verifySessionToken(
   return exp > nowSeconds && exp <= nowSeconds + SESSION_TTL_SECONDS;
 }
 
-// `next dev` without Supabase creds has no cutoff to read or write (local dev login keeps working,
-// as in /api/auth/pin). Any production build fails closed, Vercel previews and `next start` included,
-// since a public preview can hold a valid session key.
+// `next dev` without Supabase creds has no cutoff to read or write (local dev login keeps working).
+// It fails closed on the PIN limiter's predicate, `limiterFailsClosed`: NODE_ENV=production (Vercel
+// previews and `next start` included, since a public preview can hold a valid session key) or
+// VERCEL_ENV=production (fenlon11/pmOS#4064).
 function noAdminClient(): null {
-  if (process.env.NODE_ENV === 'production') throw new Error('Supabase admin client not configured');
+  if (limiterFailsClosed(process.env)) throw new Error('Supabase admin client not configured');
   return null;
 }
 

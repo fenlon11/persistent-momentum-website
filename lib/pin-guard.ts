@@ -7,7 +7,9 @@ export const PIN_WINDOW_MINUTES = 15;
 // Failures across every client key in the window before login pauses for everyone (fenlon11/pmOS#3973).
 export const PIN_GLOBAL_MAX_FAILURES = 50;
 // The higher ceiling a browser with a valid device token gets instead of a full skip (fenlon11/pmOS#4034):
-// a copied device token can drive at most this many failures per window across all keys.
+// a copied device token can drive at most this many failures per window across all keys. The count is
+// shared, so trusted failures above PIN_GLOBAL_MAX_FAILURES still pause untrusted logins for the window
+// (as before this change; a separate count would need a new RPC, out of scope).
 export const PIN_TRUSTED_GLOBAL_MAX_FAILURES = 200;
 
 const PIN_MAX_LENGTH = 32;

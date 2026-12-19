@@ -86,7 +86,8 @@ export async function POST(request: Request) {
       } else {
         // Global ceiling across every key (fenlon11/pmOS#3973): address rotation gets 5 guesses per key,
         // but never more than PIN_GLOBAL_MAX_FAILURES per window in total (PIN_TRUSTED_GLOBAL_MAX_FAILURES
-        // for a trusted device, fenlon11/pmOS issue 4034). Own row excluded, as above.
+        // for a trusted device, fenlon11/pmOS issue 4034). Own row excluded, as above. Both paths fail
+        // closed when the global count is unreachable: a trusted device no longer skips this RPC.
         const all = await supabaseAdmin.rpc('dashboard_pin_recent_failures_all');
         if (all.error) {
           const closed = limiterUnavailable();

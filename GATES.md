@@ -7,7 +7,7 @@
 - [x] G2: The site builds
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=build
   EXPECT: REPO CHECK PASS
-  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-4034; path=5159011c6eca/6 entries; EXPECT=matched; output-sha256=7f970fae6acc7200140d8c95038e4b67510ec03a645bed10a10ec5717975871e; output-bytes=118
+  EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-4034; path=5159011c6eca/6 entries; EXPECT=matched; output-sha256=2f9e4a44828fee6501791da8f2a7ac59bb1651e1813f0b242df1c6d766c23dd5; output-bytes=118
 - [ ] G3: Reviewer reads the route diff and confirms a trusted device is checked against the 200 ceiling (no remaining full skip) and the untrusted path is byte-for-byte the old behaviour (manual gate)
   EVIDENCE: pending
 

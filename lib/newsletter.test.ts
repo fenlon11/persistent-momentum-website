@@ -427,3 +427,26 @@ test('rate limit: a constant x-real-ip wins over a spoofed leading x-forwarded-f
   assert.equal(sixthAllowed(clientKey, spoofedForwardedFor), false);
   assert.equal(sixthAllowed(rawForwardedKey, spoofedForwardedFor), true); // the pre-#3994 route key
 });
+
+// Self-audit next step after sign-up (fenlon11/pmOS#4029): plain copy, no PW mention, no price, and
+// the success and confirm messages it sits under stay word-for-word.
+test('self-audit next-step copy is plain and the success messages are unchanged', async () => {
+  const { SELF_AUDIT_NEXT_TEXT, SELF_AUDIT_NEXT_LINK } = await import('./newsletter-copy.ts');
+  for (const copy of [SELF_AUDIT_NEXT_TEXT, SELF_AUDIT_NEXT_LINK]) {
+    assert.ok(copy.trim().length > 0);
+    assert.ok(!copy.includes('Persistent Workforce'), copy);
+    assert.ok(!copy.includes('!'), copy);
+    assert.ok(!copy.includes('$'), copy);
+  }
+  assert.equal(SUCCESS_MESSAGE, "You're in. The next issue lands in your inbox.");
+  assert.equal(CONFIRM_MESSAGE, 'Almost done. Check your inbox to confirm your subscription.');
+});
+
+test('the sign-up success state links to /self-audit outside the status element', () => {
+  const src = readFileSync(new URL('../components/NewsletterSignup.tsx', import.meta.url), 'utf8');
+  const done = src.slice(src.indexOf("if (state === 'done')"), src.indexOf('const inputStyle'));
+  const status = done.slice(done.indexOf('role="status"'), done.indexOf('</p>'));
+  assert.match(status, /\{message\}/);
+  assert.doesNotMatch(status, /self-audit|SELF_AUDIT/);
+  assert.equal(done.match(/href="\/self-audit"/g)?.length, 1);
+});

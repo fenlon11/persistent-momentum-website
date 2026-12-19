@@ -2,7 +2,15 @@
 
 import { useId, useState } from 'react';
 import Link from 'next/link';
-import { COMMUNICATIONS_TEXT, CONSENT_TO_PROCESS_PARTS, errorField, NEWSLETTER_NAME, SUCCESS_MESSAGE } from '@/lib/newsletter-copy';
+import {
+  COMMUNICATIONS_TEXT,
+  CONSENT_TO_PROCESS_PARTS,
+  errorField,
+  NEWSLETTER_NAME,
+  SELF_AUDIT_NEXT_LINK,
+  SELF_AUDIT_NEXT_TEXT,
+  SUCCESS_MESSAGE,
+} from '@/lib/newsletter-copy';
 import { COMPANY_SIZES } from '@/lib/company-sizes';
 
 // Newsletter signup (fenlon11/pmOS#682). Posts to /api/newsletter, which submits to the PM
@@ -62,14 +70,24 @@ export default function NewsletterSignup({
   const linkColor = dark ? 'var(--color-ice)' : 'var(--color-primary)';
 
   if (state === 'done') {
+    // The next step sits outside the status element, so screen readers announce only the message
+    // (fenlon11/pmOS#4029).
     return (
-      <p
-        role="status"
-        className="w-full max-w-xl text-lg font-semibold"
-        style={{ color: dark ? 'var(--color-glow-white)' : 'var(--color-text-dark)' }}
-      >
-        {message}
-      </p>
+      <div className="w-full max-w-xl">
+        <p
+          role="status"
+          className="text-lg font-semibold"
+          style={{ color: dark ? 'var(--color-glow-white)' : 'var(--color-text-dark)' }}
+        >
+          {message}
+        </p>
+        <p className="mt-3 text-base" style={{ color: muted }}>
+          {SELF_AUDIT_NEXT_TEXT}{' '}
+          <Link href="/self-audit" className="font-semibold underline underline-offset-2" style={{ color: linkColor }}>
+            {SELF_AUDIT_NEXT_LINK}
+          </Link>
+        </p>
+      </div>
     );
   }
 

@@ -25,6 +25,11 @@ export const SUCCESS_MESSAGE = "You're in. The next issue lands in your inbox.";
 // (fenlon11/pmOS#2706).
 export const CONFIRM_MESSAGE = 'Almost done. Check your inbox to confirm your subscription.';
 
+// Shown under the success or confirm message, linking to /self-audit: the self-audit is the bridge from
+// reader to intro call (MARKETING.md § Lead magnet; fenlon11/pmOS#4029).
+export const SELF_AUDIT_NEXT_TEXT = 'While you wait, see which three jobs to automate first.';
+export const SELF_AUDIT_NEXT_LINK = 'Take the 20-question self-audit';
+
 // Which form field a failed sign-up's error belongs to (fenlon11/pmOS#3984), so the form marks that
 // field invalid. A size error goes on the size select; anything else stays on the email input.
 export function errorField(fields: Record<string, unknown> | undefined): 'email' | 'companySize' {

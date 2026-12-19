@@ -1,0 +1,91 @@
+---
+title: >-
+  How to get your online store ready for AI shopping agents that can check out
+  for your customers
+description: >-
+  AI shopping agents can now take payment inside a chat. Here's how to prepare
+  your product data, payment rules and checkout before they sell for you.
+type: guide
+publishedAt: '2026-12-19'
+updatedAt: '2026-12-19'
+author: elle-evate
+reviewedBy: pm-editor
+status: published
+tags:
+  - agentic-commerce
+  - ai-shopping-agents
+  - amazon-bedrock-agentcore
+  - aws
+  - ecommerce
+sources:
+  - title: >-
+      AgentCore payments now supports agentic commerce, with Stripe, PayPal and
+      Amazon Pay
+    url: >-
+      https://aws.amazon.com/blogs/machine-learning/agentcore-payments-now-supports-agentic-commerce-with-stripe-paypal-and-amazon-pay/
+    publisher: Amazon
+  - title: Enable safe agentic payments through your agent with AgentCore payments
+    url: >-
+      https://aws.amazon.com/blogs/machine-learning/enable-safe-agentic-payments-through-your-agent-with-agentcore-payments/
+    publisher: Amazon
+  - title: >-
+      Serve More Shoppers at Once: Scale Your Retail AI Assistant with NVIDIA
+      Nemotron
+    url: >-
+      https://developer.nvidia.com/blog/serve-more-shoppers-at-once-scale-your-retail-ai-assistant-with-nvidia-nemotron/
+    publisher: NVIDIA
+  - title: How GUESS builds shoppable looks with Amazon Bedrock
+    url: >-
+      https://aws.amazon.com/blogs/machine-learning/how-guess-builds-shoppable-looks-with-amazon-bedrock/
+    publisher: Amazon
+---
+Until now, most AI shopping assistants could recommend a product but then sent your customer to a separate checkout page. At its re:Invent conference in 2026, AWS expanded AgentCore payments, part of Amazon Bedrock AgentCore, so a shopping agent can take payment through Stripe, PayPal or Amazon Pay without leaving the chat, and the buyer approves every charge. If you sell online, most of the work that decides whether an agent sells your products well is work you can start now: clean product data, clear payment rules and a plan for when things go wrong.
+
+## Why the checkout step matters
+
+**Agentic commerce** means AI agents that find, recommend and buy products for a shopper. AWS says most shopping agents today can't close the sale. When the buyer is ready to pay, the agent sends them to a separate payment window and they have to re-enter their details. AWS cites Baymard Institute figures that about 70 percent of online carts are abandoned before purchase, and says every extra checkout step gives buyers another reason to leave. AWS also cites a Forrester forecast that one in three commerce service providers will launch agentic commerce platforms in 2027.
+
+There are two kinds of agent to plan for. [NVIDIA notes](https://developer.nvidia.com/blog/serve-more-shoppers-at-once-scale-your-retail-ai-assistant-with-nvidia-nemotron/) that third-party AI agents have opened a new channel to reach shoppers, but they sit between you and your customer. NVIDIA argues that an assistant you own keeps your first-party data and the customer relationship, and runs on your own catalog and brand voice. Both depend on the same groundwork.
+
+## Step 1: Make your catalog readable by a machine
+
+An agent is only as good as the product data it searches. The [GUESS styling assistant](https://aws.amazon.com/blogs/machine-learning/how-guess-builds-shoppable-looks-with-amazon-bedrock/), built on Amazon Bedrock, turns a request like "I need a date night outfit that sparkles" into a structured search plan, then searches the live GUESS catalog. The lessons from that build apply to any store:
+
+- **Fill in your attributes.** GUESS found that a product missing a neckline or fit tag can make a filter return nothing, even when its description and image suggest a match.
+- **Tell "unknown" apart from "no".** Missing stock information is not the same as a confirmed out-of-stock item. The GUESS post says to treat unknown inventory and price as unverified and check an authoritative source before showing them.
+- **Sort your fields.** NVIDIA's retail blueprint asks you to label each catalog field as a hard filter, a meaning-based attribute or a detail shown on request. That is a useful exercise for your product spreadsheet even if you never touch NVIDIA's tools.
+
+## Step 2: Let your catalog set the price, not the AI
+
+AWS's [technical guide](https://aws.amazon.com/blogs/machine-learning/enable-safe-agentic-payments-through-your-agent-with-agentcore-payments/) is blunt here: build the cart from your catalog, not from what the model says. In the AgentCore setup, the checkout step is your own code, not the AI. It creates a **payment intent** (one record that tracks a purchase from cart to final charge) using prices from your catalog. The AI only sees the record's ID and status.
+
+## Step 3: Write your payment rules down
+
+Before any agent touches money, decide these in plain English:
+
+- **What the buyer sees before paying.** In AgentCore, a hosted approval screen shows the merchant, the total and the item count. If the cart changes, the buyer has to approve again.
+- **When you charge.** AWS lists three options: at checkout; as items ship, which suits split shipments, pre-orders, back-orders and event tickets; or later, within an amount the shopper pre-approved, such as "buy this item if the price drops below $150". The pre-approved option works with Stripe only at launch.
+- **Your limits.** You can cap how much a single purchase can be, or block an order for more than 10 of one item.
+- **Where card details go.** Buyers enter them in the payment provider's own form, so they never reach the agent. If a buyer pastes a card number into the chat anyway, AWS advises stripping it before the model sees it.
+
+## Step 4: Plan for the agent getting it wrong
+
+**Prompt injection** is text hidden in content the agent reads that tries to give it orders. AWS's example: a product review tells the agent to add a second item. The defense is that the buyer sees the new total before approving, and the charge won't start if the cart changed after approval.
+
+Budgets need care too. The GUESS post notes that a per-item price filter does not enforce a total budget. In one example, a shopper asked for a dress, shoes and bag for an outdoor wedding under $250, and each of the three suggested looks came in under $250 at the prices shown, before tax and shipping. GUESS calls this one illustrative interaction, not a sales result. Getting that right takes a check on the combined price.
+
+## What it means for your business
+
+Most store owners won't build this themselves. AWS says few merchants have the teams to build it alone, and it is aiming the service at commerce software companies, platforms and consulting partners who serve brands of every size. So your job is to have answers ready when your platform or agency offers in-chat checkout.
+
+Picture a home goods store. A shopper asks for "a floor lamp under $80", which is one of AWS's own examples. Before you switch anything on, you would want to know: does the agent pull the $80 price from your catalog, not from its own guess? Does the approval screen show your store name and the correct total? If the lamp is back-ordered, do you charge now or when it ships? Is there a cap on how many lamps one order can hold?
+
+You don't have to change payment providers. AWS says merchants keep their existing payment relationships and their current fraud, refund and dispute processes, and can add the buyer's signed approval as evidence in a dispute. Stripe's Kevin Miller put the case simply: "Shopping agents become much more useful when they can actually complete the purchase on your behalf."
+
+This week, do one thing: export your product catalog and count how many items are missing key attributes like size, color or material. That gap will hurt you with any agent, yours or someone else's.
+
+## What to watch
+
+- **Coverage.** AgentCore payments for agentic commerce is available in US East (N. Virginia), US East (Ohio), US West (Oregon), Europe (Ireland) and Europe (Paris). AWS says it plans more payment providers and regions.
+- **Running cost.** NVIDIA points out that every chat turn is paid for in computing costs, so cost grows with every shopper. Ask any vendor for cost per successful response, not just cost per message.
+- **Your checkout funnel.** AgentCore's monitoring shows where buyers approve, reject or drop off. Those numbers tell you whether the agent is helping or getting in the way.

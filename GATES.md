@@ -8,9 +8,9 @@
   CHECK: node ~/pmOS/scripts/pmos-loop/checks/repo.mjs --dir=. --task=test
   EXPECT: REPO CHECK PASS
   EVIDENCE: exit=0; shell=/bin/sh; cwd=/Users/macminipro/pmOS/.claude/worktrees/pmOS-4029; path=5159011c6eca/6 entries; EXPECT=matched; output-sha256=789ec09c39be10a2090c57a762ffc9a23d0c2b620ff1f5edbb9d07967ad5070c; output-bytes=117
-- [ ] G3: (manual; verifier: loop-review) Playwright with a stubbed `/api/newsletter` shows, on `/newsletter`, an article, the home hero and the footer, the unchanged message plus exactly one `/self-audit` link after success and none after a 400; screenshots at 375×812 and 1440×900 for light and dark tone. Evidence: the assertion output and screenshot paths in the PR body
+- [ ] G3: Reviewer (manual; verifier: loop-review) Playwright with a stubbed `/api/newsletter` shows, on `/newsletter`, an article, the home hero and the footer, the unchanged message plus exactly one `/self-audit` link after success and none after a 400; screenshots at 375×812 and 1440×900 for light and dark tone. Evidence: the assertion output and screenshot paths in the PR body
   EVIDENCE: pending
-- [ ] G4: (manual; verifier: loop-review) After the deploy, the static `/self-audit` link count on production `/newsletter` matches the pre-deploy count (curl output quoted in the PR body)
+- [ ] G4: Reviewer (manual; verifier: loop-review) After the deploy, the static `/self-audit` link count on production `/newsletter` matches the pre-deploy count (curl output quoted in the PR body)
   EVIDENCE: pending
 
 ## Post-merge checks

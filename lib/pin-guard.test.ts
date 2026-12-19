@@ -4,13 +4,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
   clientKey,
+  globalCeilingReached,
   isGloballyLockedOut,
   isLockedOut,
+  isTrustedGloballyLockedOut,
   limiterFailsClosed,
   parsePinBody,
   pinMatches,
   PIN_GLOBAL_MAX_FAILURES,
   PIN_MAX_FAILURES,
+  PIN_TRUSTED_GLOBAL_MAX_FAILURES,
   PIN_WINDOW_MINUTES,
 } from './pin-guard.ts';
 
@@ -61,6 +64,24 @@ test('isGloballyLockedOut trips at PIN_GLOBAL_MAX_FAILURES', () => {
   assert.equal(isGloballyLockedOut(49), false);
   assert.equal(isGloballyLockedOut(50), true);
   assert.equal(isGloballyLockedOut(51), true);
+});
+
+test('isTrustedGloballyLockedOut trips at PIN_TRUSTED_GLOBAL_MAX_FAILURES (fenlon11/pmOS#4034)', () => {
+  assert.equal(PIN_TRUSTED_GLOBAL_MAX_FAILURES, 200);
+  assert.equal(isTrustedGloballyLockedOut(199), false);
+  assert.equal(isTrustedGloballyLockedOut(200), true);
+  assert.equal(isTrustedGloballyLockedOut(201), true);
+});
+
+test('globalCeilingReached holds a trusted device to 200 and everyone else to 50 (fenlon11/pmOS#4034)', () => {
+  // A trusted device with 60 shared failures still reaches the PIN compare; at 200 it is paused.
+  assert.equal(globalCeilingReached(60, true), false);
+  assert.equal(globalCeilingReached(199, true), false);
+  assert.equal(globalCeilingReached(200, true), true);
+  // Without a device token the ceiling is 50, exactly as before.
+  assert.equal(globalCeilingReached(49, false), false);
+  assert.equal(globalCeilingReached(50, false), true);
+  assert.equal(globalCeilingReached(60, false), true);
 });
 
 test('clientKey buckets IPv6 on its /64', () => {

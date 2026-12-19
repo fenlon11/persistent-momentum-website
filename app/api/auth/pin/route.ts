@@ -9,7 +9,7 @@ import {
 } from '@/lib/dashboard-session';
 import {
   clientKey,
-  isGloballyLockedOut,
+  globalCeilingReached,
   isLockedOut,
   limiterFailsClosed,
   parsePinBody,
@@ -61,8 +61,8 @@ export async function POST(request: Request) {
 
   const key = clientKey(request.headers);
   const cookieStore = await cookies();
-  // A browser that logged in before skips only the global ceiling (fenlon11/pmOS#3987); its own
-  // per-key limit still applies.
+  // A browser that logged in before gets the higher global ceiling, PIN_TRUSTED_GLOBAL_MAX_FAILURES
+  // (fenlon11/pmOS#3987 and issue 4034), not none; its own per-key limit still applies.
   const trustedDevice = verifyDeviceToken(cookieStore.get('dashboard_device')?.value);
   if (supabaseAdmin) {
     // Cheap check first, so a locked-out client adds no rows.
@@ -83,14 +83,15 @@ export async function POST(request: Request) {
         if (closed) return closed;
       } else if (isLockedOut(Number(after.data) - 1)) {
         return lockedOut();
-      } else if (!trustedDevice) {
+      } else {
         // Global ceiling across every key (fenlon11/pmOS#3973): address rotation gets 5 guesses per key,
-        // but never more than PIN_GLOBAL_MAX_FAILURES per window in total. Own row excluded, as above.
+        // but never more than PIN_GLOBAL_MAX_FAILURES per window in total (PIN_TRUSTED_GLOBAL_MAX_FAILURES
+        // for a trusted device, fenlon11/pmOS issue 4034). Own row excluded, as above.
         const all = await supabaseAdmin.rpc('dashboard_pin_recent_failures_all');
         if (all.error) {
           const closed = limiterUnavailable();
           if (closed) return closed;
-        } else if (isGloballyLockedOut(Number(all.data) - 1)) {
+        } else if (globalCeilingReached(Number(all.data) - 1, trustedDevice)) {
           console.error('dashboard PIN global failure ceiling reached', Number(all.data) - 1);
           // A paused attempt never reached the compare, so it takes back its row: retries during the
           // pause neither extend it nor count toward this key's own lockout.

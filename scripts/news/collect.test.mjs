@@ -169,11 +169,11 @@ test('html sources date items from their headings; a yearless date takes its sec
   assert.deepEqual(slugged, [['Big launch', 'https://lab.example/a/big-launch', null]]);
 });
 
-test('sources.json: every source has lab; the five top labs are the only "top"; press sources name an outlet', () => {
+test('sources.json: every source has lab; the six top labs are the only "top"; press sources name an outlet', () => {
   const { sources } = JSON.parse(execFileSync('cat', ['sources.json'], { cwd: dir }).toString());
   assert.ok(sources.every((s) => s.lab === 'top' || s.lab === 'other'), 'lab on every source');
-  assert.deepEqual([...new Set(sources.filter((s) => s.lab === 'top').map((s) => s.company))].sort(), ['Anthropic', 'Apple', 'Google', 'Meta', 'OpenAI']);
-  assert.ok(sources.filter((s) => ['Anthropic', 'Apple', 'Google', 'Meta', 'OpenAI'].includes(s.company)).every((s) => s.lab === 'top'));
+  assert.deepEqual([...new Set(sources.filter((s) => s.lab === 'top').map((s) => s.company))].sort(), ['Anthropic', 'Apple', 'Google', 'Meta', 'OpenAI', 'xAI']);
+  assert.ok(sources.filter((s) => ['Anthropic', 'Apple', 'Google', 'Meta', 'OpenAI', 'xAI'].includes(s.company)).every((s) => s.lab === 'top'));
   const press = sources.filter((s) => s.tier === 'press');
   assert.ok(press.length >= 6 && press.every((s) => s.outlet));
 });

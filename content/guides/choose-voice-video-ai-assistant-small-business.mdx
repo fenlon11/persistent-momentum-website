@@ -1,0 +1,74 @@
+---
+title: >-
+  How to choose a voice and video AI assistant for customer calls and hands-free
+  work in a small business
+description: >-
+  How to pick a voice and video AI assistant for customer calls, translation and
+  hands-free work, using what OpenAI, Google and Anthropic shipped.
+type: guide
+publishedAt: '2026-12-21'
+updatedAt: '2026-12-21'
+author: elle-evate
+status: published
+tags:
+  - voice-ai
+  - openai
+  - google-gemini
+  - anthropic-claude
+  - customer-service
+sources:
+  - title: Introducing GPT-Live-1.2 with full-duplex video
+    url: 'https://openai.com/index/introducing-gpt-live-1-2/'
+    publisher: OpenAI
+  - title: Gemini Live 1 and Gemini Live Duplex 1
+    url: >-
+      https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/
+    publisher: Google
+  - title: Talk instead of type with Claude in more apps and languages
+    url: 'https://claude.com/resources/articles/talk-instead-of-type'
+    publisher: Anthropic
+  - title: How Deutsche Telekom turns conversation into connection
+    url: 'https://openai.com/business/customer-stories/deutsche-telekom-iaw/'
+    publisher: OpenAI
+---
+In December 2026, OpenAI, Google and Anthropic all shipped voice AI that talks back in real time, and some of it can now see through your camera too. Deutsche Telekom also put live translation inside ordinary phone calls on its network. If you take customer calls, work with your hands, or serve people in more than one language, which tool you pick now matters more than which voice sounds nicest.
+
+## Three jobs, three kinds of tool
+
+Voice AI now does three different jobs. Work out which one you need before you compare products.
+
+1. **Answering your customers.** This is a voice agent a developer builds on an API (API: the connection software uses to talk to an AI model). Google says [Gemini Live 1](https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/) is built for voice agents running in production across 70+ languages and 2000+ voices. OpenAI's [GPT-Live-1.2](https://openai.com/index/introducing-gpt-live-1-2/) is in the OpenAI API with live video and 40 API voices. Google also names platforms such as LiveKit, Pipecat and Vercel that handle the real-time audio streaming for you.
+2. **Helping you while you work.** These are the chat apps you already pay for. GPT-Live-1.2 is the default voice in ChatGPT for Plus, Pro, Business and Enterprise users, with live video and screen sharing on iOS and Android. In Claude's voice mode you can hand off a task, like updating a spreadsheet or making slides, and keep talking while it works. That's on Pro, Max, Ultra and Team plans, [per Anthropic](https://claude.com/resources/articles/talk-instead-of-type). Claude's quick write, in beta, lets you dictate into almost any app on Mac, Windows or Linux.
+3. **Translating between two people.** Claude's live translation beta lets you and another person share one phone while Claude translates out loud. It runs on iPhone and Android for Pro, Max and Ultra plans. Deutsche Telekom went further and built translation into the phone call itself, so no app or special phone is needed. It runs on OpenAI models and [went live in December 2026](https://openai.com/business/customer-stories/deutsche-telekom-iaw/).
+
+## Six questions to ask before you pick
+
+**1. Does it need to listen and talk at the same time?** Vendors call this "full-duplex": the model keeps listening while it speaks, so people can interrupt or say "got it" without breaking the flow. Both GPT-Live-1.2 and Gemini Live Duplex 1 work this way. Google says Gemini Live Duplex 1 is primarily optimized for English, so check before you use it with customers who speak other languages.
+
+**2. Which languages, and which are still in beta?** ChatGPT has 41 voices across 11 languages, per OpenAI. Claude handles dictation in 60 languages and voice mode in 50, but Anthropic labels every language other than English as beta. Test the languages your customers actually speak, including their accents and the way they say numbers.
+
+**3. Can it take action, or only talk?** A voice agent is far more useful when it can update your systems. In HubSpot's tests, GPT-Live-1.2 passed 79 of 80 spoken requests to HubSpot's Breeze assistant to carry out in the CRM, per OpenAI. Google says Gemini Live 1 keeps the conversation going while it runs multi-step tool calls (a tool call is when the AI uses another app or database for you).
+
+**4. Does it need to see?** Live video helps with step-by-step guidance. OpenAI's own example is an agent walking a customer through plugging the right cables into a new router. OpenAI also lists the weak spots: the model may miss quick movements, misread small text, or say you finished a step you actually skipped.
+
+**5. What does it keep, and is it on your plan?** Read the privacy details for each feature. Anthropic says quick write only listens while you hold the shortcut, doesn't store your audio, and saves your requests and cleaned-up dictations as text. It isn't on Team or Enterprise plans yet. OpenAI says the camera is only on when you turn on live video. Google says every audio stream from both Gemini Live models carries an inaudible SynthID watermark, so AI-generated speech can be detected.
+
+**6. What will long calls cost?** Customer calls run long and repeat a lot of the same context. Google says both Gemini Live models now offer a 95% discount on cached input tokens, which means repeated parts of a conversation cost less. Before you commit, check each vendor's pricing for the way your calls actually run.
+
+## What it means for your business
+
+Take a three-person appliance repair company. The quickest win is hands-free work, not a phone bot. A technician with a ChatGPT Business plan can point the phone at a dishwasher and talk through the fix. Because the model can misread small text, set one rule: the technician reads the model number aloud and confirms it before ordering parts. In the office, the owner can use Claude quick write to dictate replies to customers instead of typing them between jobs.
+
+The customer-facing phone agent should come second, and you should build it on a platform rather than from scratch. Deutsche Telekom is a large telecom company, and its project took about 12 months from the first OpenAI demo to a working product. Its testing turned up a lesson you can use. When a tester asked the translator to book a restaurant, the model tried to do the booking itself instead of translating. Whatever you deploy, test it with real requests that sit just outside its job and see whether it stays in its lane.
+
+Tell people when AI is on the call. Anthropic's own advice for live translation is to let the other person know Claude is translating and to double-check anything important. Speed matters too. Deutsche Telekom's Julia Blankenheim said, "Real-time translation becomes a good product when it feels like a natural conversation."
+
+Watch for beta labels to come off, for quick write to reach Team and Enterprise plans, and for non-English voice support to leave beta.
+
+## A one-week test you can run
+
+- Pick one job: a hands-free task, dictation, or translation. Don't test all three at once.
+- Start with a plan you already pay for and check that the feature is included.
+- Write down five real conversations from last month, run each one by voice, and note every mistake.
+- Look up what the tool stores and who on your team can see it.
+- Keep it only if it saves time without adding a new kind of error you can't catch.

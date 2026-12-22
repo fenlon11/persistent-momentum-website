@@ -208,3 +208,36 @@ test('sources.json: ibm-newsroom reads the announcements RSS feed and keeps comm
     <pubDate>Mon, 16 Nov 2026 08:00:00 -0500</pubDate></item></channel></rss>`;
   assert.deepEqual(feedUrls(xml), [url]);
 });
+
+// Fixture snippets trimmed from the pages as served on 2026-12-22 (fenlon11/pmOS#4267).
+test('sources.json: gemini-api-changelog reads the markdown changelog headings', () => {
+  const { sources } = JSON.parse(execFileSync('cat', ['sources.json'], { cwd: dir }).toString());
+  const src = sources.find((s) => s.id === 'gemini-api-changelog');
+  const page = `This page documents updates to the Gemini API.
+
+## December 18, 2026 {#12-18-2026}
+
+*   **Gemini Helium (\`gemini-helium\`) generally available (GA)**: Released
+    [Gemini Helium](/docs/models/gemini-helium) on both the free and paid tiers.
+
+## December 16, 2026 {#12-16-2026}
+
+*   **Gemini Live 1 (\`gemini-live-1\`) generally available (GA)**: Released the model.
+*   **Second item**: More text.
+`;
+  assert.deepEqual(parseHtml(src, page), [
+    ['Gemini Helium (`gemini-helium`) generally available (GA)', 'https://ai.google.dev/gemini-api/docs/changelog', '2026-12-18'],
+    ['Gemini Live 1 (`gemini-live-1`) generally available (GA)', 'https://ai.google.dev/gemini-api/docs/changelog', '2026-12-16']]);
+});
+
+test('sources.json: claude-app-release-notes reads claude.com/changelog entries with their own URLs', () => {
+  const { sources } = JSON.parse(execFileSync('cat', ['sources.json'], { cwd: dir }).toString());
+  const src = sources.find((s) => s.id === 'claude-app-release-notes');
+  assert.equal(src.url, 'https://claude.com/changelog');
+  const entry = (date, slug, title) => `<div class="Changelog-module-scss-module__tw2lHa__post"><span class="Changelog-module-scss-module__tw2lHa__postDate text-caption">${date}</span><h2 class="text-headline-6"><a href="/changelog/${slug}">${title}</a></h2><div class="text-rich-text Changelog-module-scss-module__tw2lHa__summary"><p class="text-body-3">Summary.</p></div></div>`;
+  const page = entry('Dec 21, 2026', 'choose-claude-duet-model-on-more-plans', 'You can now choose a model and effort level in Claude Duet')
+    + entry('Dec 19, 2026', 'also-shipped-this-week-december-14-18', 'Also shipped this week: December 14&#8211;18');
+  assert.deepEqual(parseHtml(src, page), [
+    ['You can now choose a model and effort level in Claude Duet', 'https://claude.com/changelog/choose-claude-duet-model-on-more-plans', '2026-12-21'],
+    ['Also shipped this week: December 14–18', 'https://claude.com/changelog/also-shipped-this-week-december-14-18', '2026-12-19']]);
+});

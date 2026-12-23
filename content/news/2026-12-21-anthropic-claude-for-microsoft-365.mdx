@@ -10,6 +10,7 @@ type: news
 publishedAt: '2026-12-21'
 updatedAt: '2026-12-21'
 author: elle-evate
+reviewedBy: pm-editor
 status: published
 tags:
   - anthropic
@@ -29,7 +30,7 @@ On December 16, Anthropic said Claude for Outlook is now generally available on 
 
 ## What's new in Outlook
 
-According to [Anthropic's announcement](https://claude.com/resources/articles/claude-for-microsoft-365-enterprise), Claude in Outlook helps you catch up on unread email and draft replies. The new part is feedback on tone. If a draft is too formal or too long, you can tell Claude, and it saves that note for future email drafts. Anthropic says it has also added support for recurring meetings.
+According to [Anthropic's announcement](https://claude.com/resources/articles/claude-for-microsoft-365-enterprise), Claude in Outlook helps you catch up on unread email and draft replies. The new part is feedback on writing style. If a draft doesn't match your style, for example if it's too formal or too long, you can tell Claude and save that feedback for future email drafts. Anthropic says it has also added support for recurring meetings.
 
 ## Word and PowerPoint changes
 
@@ -41,7 +42,7 @@ The announcement includes customer comments from Bain & Company and PwC. Sanjay 
 
 ## Controls for Enterprise plans
 
-The security features are for Enterprise plans only. Your security team can review add-in sessions through Anthropic's Compliance API or stream activity to its own OpenTelemetry collector. It can also encrypt add-in data with customer-managed keys, meaning encryption keys your company holds. If you use Microsoft Purview, you can choose which sensitivity labels are off limits to Claude.
+The security features are for Enterprise plans. Your security team can review add-in sessions through Anthropic's Compliance API or stream activity to its own OpenTelemetry collector. It can also encrypt add-in data with customer-managed keys, meaning encryption keys your company holds. If you use Microsoft Purview, you can choose which sensitivity labels are off limits to Claude.
 
 ## How to get it
 
@@ -57,4 +58,4 @@ Take a 20-person agency that sends client proposals in PowerPoint. Give Claude y
 
 For contracts, the single list of tracked changes makes Claude's edits easier to check, but it doesn't replace that check. Follow PwC's approach and have a person review every change before anything goes out.
 
-Two things to watch. The audit, encryption and Purview controls apply to Enterprise plans only, so if you handle sensitive client data on a smaller plan, read what your plan includes before rolling this out widely. And if you run Claude through a cloud provider, admin console management is still in beta, so expect changes.
+Two things to watch. Anthropic describes the audit, encryption and Purview controls for Enterprise plans, so if you handle sensitive client data on a smaller plan, read what your plan includes before rolling this out widely. And if you run Claude through a cloud provider, admin console management is still in beta, so expect changes.

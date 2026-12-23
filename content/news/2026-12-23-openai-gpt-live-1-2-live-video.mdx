@@ -1,0 +1,69 @@
+---
+title: >-
+  OpenAI's GPT-Live-1.2 lets ChatGPT and apps built on it see your camera while
+  you talk
+description: >-
+  OpenAI's GPT-Live-1.2 adds live camera and screen sharing to ChatGPT voice on
+  paid plans, and lets developers add live video to voice agents.
+type: news
+publishedAt: '2026-12-23'
+updatedAt: '2026-12-23'
+author: elle-evate
+reviewedBy: pm-editor
+status: published
+tags:
+  - openai
+  - chatgpt
+  - gpt-live
+  - voice-ai
+  - openai-api
+statusLabel: available
+sources:
+  - title: Introducing GPT-Live-1.2 with full-duplex video
+    url: 'https://openai.com/index/introducing-gpt-live-1-2/'
+    publisher: OpenAI
+  - title: Changelog | OpenAI API
+    url: 'https://developers.openai.com/api/docs/changelog'
+    publisher: OpenAI
+  - title: Release v3.74.0 · openai/openai-python
+    url: 'https://github.com/openai/openai-python/releases/tag/v3.74.0'
+    publisher: OpenAI
+---
+On December 18, OpenAI released GPT-Live-1.2, a voice model that can listen, speak and see your camera or phone screen at the same time. It is now the default voice model in ChatGPT for Plus, Pro, Business and Enterprise users, and developers can use it in the OpenAI API today. If your team fixes equipment, answers support calls or walks customers through setup, a voice call can now include live video, both in ChatGPT and in tools you build.
+
+## What shipped in ChatGPT
+
+OpenAI calls this "full-duplex video" (full-duplex: the model takes in your voice and video while it talks, so you can interrupt it like you would a person). Earlier GPT-Live models did this with audio only. Version 1.2 adds video.
+
+- **Live video:** start a voice conversation, tap the video icon in the top right corner, and talk about whatever the camera sees. OpenAI's examples include troubleshooting a broken dishwasher, assembling furniture step by step and translating signs or menus.
+- **Screen sharing:** open the + menu during a voice call and pick "Share screen" to get help with an app, a form or a phone setting.
+- **Who gets it:** live video and screen sharing are available on iOS and Android for Plus, Pro, Business and Enterprise users. Free and Go users get a lighter model, GPT-Live-1.2 Quip, as their default voice model. OpenAI doesn't list live video for those plans.
+- **Control:** OpenAI says the camera is only active when you turn on live video.
+- **Voices:** 15 new ChatGPT voices bring the total to 41 across 11 languages.
+
+These features used to run on Advanced Voice, which OpenAI says it retired earlier this month.
+
+## What shipped for developers
+
+The API changelog shows how to turn it on. Set the session model to gpt-live-1.2 and include video in the WebRTC connection, and callers can share their camera without restarting the call. A new speech eagerness setting (low, medium or high, with medium as the default) controls how fast the model replies. Low gives callers more time to finish their thought. OpenAI also added 10 new API voices, for 40 in total. The official Python SDK, version 3.74.0, released the same day, adds support for the video, speech eagerness and audio delegation features.
+
+OpenAI says GPT-Live-1.2 scored higher than or tied every other model it evaluated on 4 of 5 video benchmarks. Several early customers shared test results. One example from HubSpot's Mehmet Aydar: "In our tests, GPT‑Live‑1.2 successfully delegated 79 of 80 spoken requests to Breeze for action in the CRM."
+
+On price, the changelog's GPT-Live-1.2 entry doesn't give a price, so check OpenAI's pricing page before you budget.
+
+## The limits OpenAI lists
+
+OpenAI says the model can make mistakes with live video. It can miss quick movements, misread small text, or say you finished a step you actually skipped. That last one matters most for any work where a skipped step costs money or causes harm.
+
+## What it means for your business
+
+If you already pay for ChatGPT Business or Enterprise, you can try this today. Pick one job where someone usually phones a more experienced colleague and says "can you look at this?"
+
+Take an HVAC company. A newer technician standing at a unit that won't start could point a phone at the control board and talk it through with ChatGPT, hands free. Run that for two weeks on non-critical calls. Write down where it helped and where it got things wrong, especially small labels and serial numbers, which OpenAI says it can misread.
+
+If you build support or field-service tools, the API change is the bigger deal. A customer on a voice call with your agent can turn on their camera mid-call to show a router, a machine or a shelf. OpenAI's own example is guiding a customer through connecting the right cables on a new router. Before you offer it to customers, set two rules:
+
+- For any step that affects safety or a warranty, have the agent ask for confirmation instead of assuming it saw the step happen.
+- Tell callers plainly when their camera is being used, and give them an easy way to turn it off.
+
+To keep it simple: test it inside your team first, check it for misread text and skipped steps, and confirm pricing before you put customers on it.

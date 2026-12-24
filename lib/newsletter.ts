@@ -18,6 +18,8 @@ import {
   SUCCESS_MESSAGE,
 } from './newsletter-copy.ts';
 import { COMPANY_SIZES } from './company-sizes.ts';
+import { sanitizeAttribution } from './attribution.ts';
+import { SITE_URL } from './site.ts';
 
 export * from './newsletter-copy.ts';
 
@@ -28,6 +30,8 @@ export const signupSchema = z.object({
   website: z.string().optional().default(''),
   pageUri: z.string().url().max(2000).optional(),
   pageName: z.string().max(300).optional(),
+  // Campaign tags and landing page (lib/attribution.ts). Best effort: anything malformed is dropped, never a 400.
+  attribution: z.unknown().optional(),
   // Optional (fenlon11/pmOS#3984). The form's "Prefer not to say" option posts "", read as absent.
   companySize: z.preprocess(
     (v) => (v === '' ? undefined : v),
@@ -189,6 +193,14 @@ async function saveRow(deps: SignupDeps, row: SignupRow, log: (...args: unknown[
   }
 }
 
+function postToPw(deps: SignupDeps, payload: Record<string, string>) {
+  return deps.fetch(PW_SUBSCRIBE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
+
 async function submitToPw(
   deps: SignupDeps,
   slug: string,
@@ -196,13 +208,17 @@ async function submitToPw(
   row: SignupRow,
   log: (...args: unknown[]) => void,
 ): Promise<SignupResult> {
+  const { landing_path, ...tags } = sanitizeAttribution(input.attribution);
+  // PW keeps the landing page only as a web address, in `landing_page`; a bare path would be dropped there.
+  const source = { ...tags, ...(landing_path?.startsWith('/') ? { landing_page: `${SITE_URL}${landing_path}` } : {}) };
   let res: Response;
   try {
-    res = await deps.fetch(PW_SUBSCRIBE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slug, email: input.email, name: input.firstname }),
-    });
+    res = await postToPw(deps, { slug, email: input.email, name: input.firstname, ...source });
+    // Tracking must never fail a sign-up: an endpoint that rejects the extra fields gets one retry without them.
+    if ((res.status === 400 || res.status === 422) && Object.keys(source).length > 0) {
+      log('[newsletter] PW rejected the tracking fields; retrying without them', res.status);
+      res = await postToPw(deps, { slug, email: input.email, name: input.firstname });
+    }
   } catch (err) {
     row.pw_error = `network: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500);
     log('[newsletter] PW request failed', err);

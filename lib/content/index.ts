@@ -93,6 +93,10 @@ export function getTags(): string[] {
   return [...new Set(getArticles().flatMap((a) => a.tags))].sort();
 }
 
+export function tagArticleCount(tag: string): number {
+  return getArticles().filter((a) => a.tags.includes(tag)).length;
+}
+
 // Other visible articles sharing a tag, most shared tags first, then newest.
 export function getRelated(article: Article, limit = 3): Article[] {
   return getArticles()

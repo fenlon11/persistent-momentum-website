@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMetadata('/privacy', {
 });
 
 export default function PrivacyPolicy() {
-  const lastUpdated = '2026-10-10';
+  const lastUpdated = '2026-12-24';
 
   return (
     <main>
@@ -241,11 +241,13 @@ export default function PrivacyPolicy() {
                 We use cookies and similar tracking technologies. You can
                 instruct your browser to refuse cookies or warn you when one is
                 sent. Some portions of the site may not work without cookies.
-                We use HubSpot analytics cookies to understand how visitors use
-                the site and to connect newsletter and consulting sign-ups to
-                our records. We also count page views on our own servers, with
-                no cookies: the count stores only the page, the day and whether
-                the visit started on that page, never your IP address or device.
+                We count page views on our own servers, with no cookies: the
+                count stores only the page, the day and whether the visit
+                started on that page, never your IP address or device. Your
+                browser keeps the first page you opened, and any campaign tags
+                on the link you followed (for example, which post it was in),
+                until you close the tab. They are saved with your sign-up if you
+                subscribe to the newsletter.
               </p>
             </Section>
 

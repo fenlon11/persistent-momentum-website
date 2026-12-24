@@ -178,3 +178,23 @@ test('every article page and newsletter.html links /self-audit exactly once, wit
   });
   assert.deepEqual(wrong, []);
 });
+
+// Thin tag pages (under three articles): noindex,follow on the page and absent from the sitemap. Others indexable.
+test('tag pages: noindex,follow and out of the sitemap below three articles; indexable from three', { skip: !built }, (t) => {
+  const sitemap = fs.readFileSync(path.join(appOut, 'sitemap.xml.body'), 'utf8');
+  const tagsDir = path.join(appOut, 'tags');
+  const pages = fs.readdirSync(tagsDir).filter((f) => f.endsWith('.html'));
+  assert.ok(pages.length > 0);
+  let thin = 0;
+  for (const f of pages) {
+    const tag = f.replace(/\.html$/, '');
+    const page = fs.readFileSync(path.join(tagsDir, f), 'utf8');
+    const count = (page.match(/<time dateTime=/gi) ?? []).length;
+    const noindex = /<meta name="robots" content="noindex, follow"/.test(page);
+    const listed = sitemap.includes(`<loc>https://persistentmomentum.com/tags/${tag}</loc>`);
+    assert.equal(noindex, count < 3, `${tag}: ${count} articles, noindex=${noindex}`);
+    assert.equal(listed, count >= 3, `${tag}: ${count} articles, in sitemap=${listed}`);
+    if (count < 3) thin++;
+  }
+  t.diagnostic(`tag pages: ${pages.length}, thin: ${thin}`);
+});

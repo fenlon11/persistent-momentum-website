@@ -450,3 +450,63 @@ test('the sign-up success state links to /self-audit outside the status element'
   assert.doesNotMatch(status, /self-audit|SELF_AUDIT/);
   assert.equal(done.match(/href="\/self-audit"/g)?.length, 1);
 });
+
+// Funnel plumbing (campaign tags). Tracking is best effort: it rides to PW when accepted and never fails the sign-up.
+const tagged = {
+  ...valid,
+  attribution: { utm_source: 'instagram', utm_medium: 'social', utm_campaign: 'tmu-daily', utm_content: 'reel', landing_path: '/' },
+};
+const pwBodies = (h: ReturnType<typeof dual>) => h.to('pw').map((c) => c.body as unknown as Record<string, string>);
+
+// PW keeps utm_* and `landing_page`, and `landing_page` only as a web address (its docs/integrations/email.md).
+test('PW gets the campaign tags and the landing page as a web address next to slug, email and name', async () => {
+  const h = dual(ok, ok);
+  const res = await handleSignup(tagged, undefined, { ...h.deps, destination: 'pw' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(pwBodies(h), [
+    {
+      slug: SLUG, email: 'reader@test.example', name: 'Ada',
+      utm_source: 'instagram', utm_medium: 'social', utm_campaign: 'tmu-daily', utm_content: 'reel',
+      landing_page: 'https://persistentmomentum.com/',
+    },
+  ]);
+});
+
+test('PW that rejects the extra fields: one retry without them, and the sign-up still succeeds', async () => {
+  let n = 0;
+  const h = dual(ok, () => (n++ === 0 ? new Response('{"error":"Unknown field"}', { status: 400 }) : ok()));
+  const res = await handleSignup(tagged, undefined, { ...h.deps, destination: 'pw' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.message, CONFIRM_MESSAGE);
+  const bodies = pwBodies(h);
+  assert.equal(bodies.length, 2);
+  assert.equal(bodies[0].utm_source, 'instagram');
+  assert.deepEqual(bodies[1], { slug: SLUG, email: 'reader@test.example', name: 'Ada' });
+  assert.equal(h.saved[0].pw_status, 200);
+});
+
+test('a bad address with tags still gets its field error after the retry', async () => {
+  const h = dual(ok, () => new Response('{"error":"Invalid email"}', { status: 400 }));
+  const res = await handleSignup(tagged, undefined, { ...h.deps, destination: 'pw' });
+  assert.equal(res.status, 400);
+  assert.ok((res.body.fields as Record<string, string>).email);
+  assert.equal(h.to('pw').length, 2);
+});
+
+test('no tags: no retry on a 400', async () => {
+  const h = dual(ok, () => new Response('{}', { status: 400 }));
+  await handleSignup(valid, undefined, { ...h.deps, destination: 'pw' });
+  assert.equal(h.to('pw').length, 1);
+});
+
+test('malformed or hostile attribution never fails validation and never reaches PW', async () => {
+  for (const attribution of ['x', 42, null, [], { utm_source: { a: 1 }, extra: 'drop me', utm_medium: 'm'.repeat(500) }]) {
+    const h = dual(ok, ok);
+    const res = await handleSignup({ ...valid, attribution }, undefined, { ...h.deps, destination: 'pw' });
+    assert.equal(res.status, 200);
+    const sent = pwBodies(h)[0];
+    assert.equal('extra' in sent, false);
+    assert.equal(typeof sent.utm_source === 'string' || sent.utm_source === undefined, true);
+    if (sent.utm_medium) assert.equal(sent.utm_medium.length, 200);
+  }
+});

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 import Navigation from "@/components/Navigation";
 import PreviousPath from "@/components/PreviousPath";
 import JsonLd from "@/components/JsonLd";
 import PageViewBeacon from "@/components/PageViewBeacon";
+import AttributionCapture from "@/components/AttributionCapture";
 import { organizationJsonLd } from "@/lib/seo/jsonld";
 import { FEED_TYPES } from "@/lib/site";
 import { tokensVersion } from "@/lib/theme";
@@ -70,12 +70,7 @@ export default function RootLayout({
         <PreviousPath />
         {children}
         <PageViewBeacon />
-        {/* HubSpot tracking, PM portal 247620603 (Matt approved 2026-10-08). */}
-        <Script
-          id="hs-script-loader"
-          src="https://js-na2.hs-scripts.com/247620603.js"
-          strategy="afterInteractive"
-        />
+        <AttributionCapture />
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getArticles, getAuthors, getTags } from '@/lib/content';
+import { getIssues } from '@/content/issues';
 import { isIndexableTag } from '@/lib/seo/tags';
 import { absoluteUrl } from '@/lib/site';
 
@@ -28,6 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...getTags()
       .filter((t) => isIndexableTag(articles.filter((x) => x.tags.includes(t)).length))
       .map((t) => entry(`/tags/${t}`, newest(articles.filter((x) => x.tags.includes(t))))),
+    ...getIssues().map((i) => entry(`/newsletter/issues/${i.slug}`, i.publishedAt)),
     ...['/newsletter', '/about', '/consulting', '/self-audit', '/editorial-policy', '/corrections', '/contact', '/careers', '/privacy', '/terms'].map((p) => entry(p)),
   ];
 }

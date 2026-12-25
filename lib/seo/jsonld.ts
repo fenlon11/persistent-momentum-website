@@ -3,6 +3,7 @@
 // Organization, never a Person, and Elle Evate (AI) never gets Person markup (Matt, 2026-10-10);
 // no street address; no FAQPage or HowTo anywhere (Google retired both rich results in 2026).
 import type { Article, AuthorEntry } from '../content/index.ts';
+import type { Issue } from '../../content/issues.ts';
 import { SITE_EMAIL, SITE_LEGAL_NAME, SITE_NAME, SITE_URL, absoluteUrl } from '../site.ts';
 
 const context = 'https://schema.org';
@@ -57,6 +58,44 @@ export function breadcrumbJsonLd(article: Article) {
     { name: 'Home', path: '/' },
     section,
     { name: article.title, path: article.href },
+  ];
+  return {
+    '@context': context,
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+// A newsletter issue shown at /newsletter/issues/<slug>. Same rules as an article: headline and date equal the
+// visible text, the publisher is the Organization, never a Person.
+export function issueJsonLd(issue: Issue) {
+  const url = absoluteUrl(`/newsletter/issues/${issue.slug}`);
+  return {
+    '@context': context,
+    '@type': 'Article',
+    '@id': `${url}#article`,
+    mainEntityOfPage: url,
+    url,
+    headline: issue.title,
+    description: issue.dek,
+    datePublished: issue.publishedAt,
+    dateModified: issue.publishedAt,
+    author: orgRef,
+    publisher: orgRef,
+    isAccessibleForFree: true,
+  };
+}
+
+export function issueBreadcrumbJsonLd(issue: Issue) {
+  const items = [
+    { name: 'Home', path: '/' },
+    { name: 'The Momentum Update', path: '/newsletter' },
+    { name: issue.title, path: `/newsletter/issues/${issue.slug}` },
   ];
   return {
     '@context': context,

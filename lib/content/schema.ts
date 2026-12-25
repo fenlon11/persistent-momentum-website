@@ -35,7 +35,7 @@ export const frontmatterSchema = z
     publishedAt: isoDate,
     updatedAt: isoDate,
     author: z.string().regex(slugPattern),
-    // Elle Evate (AI) can never be the reviewer: only the human allowlist in content/reviewers.ts.
+    // Elle Evate (AI) can never be the reviewer: only the allowlist in content/reviewers.ts.
     reviewedBy: z
       .string()
       .refine((s) => reviewerSlugs.includes(s), {

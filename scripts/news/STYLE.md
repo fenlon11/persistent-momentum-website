@@ -26,8 +26,7 @@ Consulting is the site's second job. Whether the newsletter mentions consulting 
 
 ## Head of AI Content: Elle Evate (Matt, set 2026-10-10)
 Drafts are written by **Elle Evate, PM's Head of AI Content**, and she is always disclosed as AI ("Elle Evate · Head of AI Content (AI)"). The "(AI)" marker never comes off. No human photo,
-invented bio or credentials. A human reviews and approves every issue and article before it goes out, and that human is the
-accountable reviewer. Never present Elle as a person. Logs: [[2026-10-10-elle-evate-crawlers-forms-search]], [[2026-10-10-elle-head-of-ai-content]].
+invented bio or credentials. Every article is checked against its sources by a second AI review (scripts/news/factcheck.mjs) and published by Persistent Momentum; never say a person approves each one (set 2026-12-24). Never present Elle as a person. Logs: [[2026-10-10-elle-evate-crawlers-forms-search]], [[2026-10-10-elle-head-of-ai-content]].
 
 ## Theme (Matt, set 2026-10-11)
 **"Stay up to date on the AI news that matters."**

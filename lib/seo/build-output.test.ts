@@ -106,7 +106,7 @@ test('every prerendered article: JSON-LD dates and headline equal the visible te
     assert.equal(ld.headline, h1, `${rel}: headline`);
     assert.equal(ld.datePublished, times[0], `${rel}: datePublished`);
     assert.equal(ld.dateModified, times[1], `${rel}: dateModified`);
-    assert.match(page, /Reviewed and approved by /, `${rel}: "How this was made" line`);
+    assert.match(page, /Checked against its sources by /, `${rel}: "How this was made" line`);
     return true;
   });
   // No article is published yet, so a production build may have none; the unit test in

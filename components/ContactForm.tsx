@@ -57,7 +57,7 @@ export default function ContactForm() {
 
       setSubmitStatus({
         type: 'success',
-        message: "Thanks — we'll get back to you within 24 hours.",
+        message: "Thanks. Your message is in, and we reply by email.",
       });
       reset();
     } catch (error) {

@@ -32,6 +32,8 @@ export const metadata: Metadata = {
   // (playbook P1 #17, fenlon11/pmOS#685).
   robots: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   alternates: { types: FEED_TYPES },
+  // Site Verification META token for gsc-report@pm-search-console-518709 (fenlon11/pmOS#4422).
+  verification: { google: '3XA0qGn5DXkaBK7mdc8LxNCN9FbTSwy2UPI0b7GoawA' },
   icons: {
     icon: [
       { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },

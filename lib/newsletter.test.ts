@@ -282,12 +282,12 @@ test('route: PW slug goes through the live-form guard, so preview and local send
   assert.equal(liveFormGuid(SLUG, {}), undefined);
 });
 
-test('destination parsing: only both and pw switch away from hubspot', () => {
-  assert.equal(newsletterDestination(undefined), 'hubspot');
+test('destination parsing: unset or unknown goes to the live list, never to the retired one', () => {
+  assert.equal(newsletterDestination(undefined), 'pw');
   assert.equal(newsletterDestination('hubspot'), 'hubspot');
   assert.equal(newsletterDestination('both'), 'both');
   assert.equal(newsletterDestination('pw'), 'pw');
-  assert.equal(newsletterDestination('PW'), 'hubspot');
+  assert.equal(newsletterDestination('PW'), 'pw');
 });
 
 test('privacy page names Persistent Workforce', () => {

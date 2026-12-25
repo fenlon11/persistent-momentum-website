@@ -4,7 +4,7 @@
 // unauthenticated v3 submit endpoint, and every address is also saved to Supabase
 // `newsletter_signups` so a HubSpot failure never loses it.
 // fenlon11/pmOS#2706: Persistent Workforce (PW) is the second destination, chosen by
-// PM_NEWSLETTER_DESTINATION (`hubspot` | `both` | `pw`, default `hubspot`). Each destination fails on
+// PM_NEWSLETTER_DESTINATION (`hubspot` | `both` | `pw`, default `pw`). Each destination fails on
 // its own; the visitor sees success if either accepted.
 import { z } from 'zod';
 import {
@@ -57,7 +57,7 @@ export type SignupRow = {
 export type Destination = 'hubspot' | 'both' | 'pw';
 
 export function newsletterDestination(value: string | undefined): Destination {
-  return value === 'both' || value === 'pw' ? value : 'hubspot';
+  return value === 'both' || value === 'hubspot' ? value : 'pw';
 }
 
 // PW's public subscribe endpoint (persistent-workforce#814). PW runs double opt-in, so the reader

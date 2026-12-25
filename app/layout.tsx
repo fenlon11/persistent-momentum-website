@@ -66,9 +66,14 @@ export default function RootLayout({
     <html lang="en" data-theme="light" data-design-tokens={tokensVersion} className={inter.variable}>
       <body className="antialiased">
         <JsonLd data={organizationJsonLd()} />
+        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:bg-white focus:px-4 focus:py-2 focus:underline">
+          Skip to content
+        </a>
         <Navigation />
         <PreviousPath />
-        {children}
+        <div id="content" tabIndex={-1} className="outline-none">
+          {children}
+        </div>
         <PageViewBeacon />
         <AttributionCapture />
       </body>

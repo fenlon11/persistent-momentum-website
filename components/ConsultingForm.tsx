@@ -58,8 +58,8 @@ function clearStoredAudit() {
   }
 }
 
-function FieldError({ message }: { message?: string }) {
-  return message ? <p className="mt-2 text-sm text-red-600">{message}</p> : null;
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-600">{message}</p> : null;
 }
 
 export default function ConsultingForm() {
@@ -100,6 +100,13 @@ export default function ConsultingForm() {
     reset,
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({ resolver: zodResolver(formSchema) });
+
+  // A field and, once it fails, the link from the field to its message for screen readers.
+  const field = (name: keyof typeof errors & Parameters<typeof register>[0]) => ({
+    ...register(name),
+    'aria-invalid': errors[name] ? true : undefined,
+    'aria-describedby': errors[name] ? `${name}-error` : undefined,
+  });
 
   const onSubmit = async (data: FormOutput) => {
     setStatus({ type: null, message: '' });
@@ -184,15 +191,15 @@ export default function ConsultingForm() {
             <label htmlFor="firstname" className={labelClass} style={labelStyle}>
               First name
             </label>
-            <input id="firstname" autoComplete="given-name" {...register('firstname')} className={fieldShell} style={fieldStyle} />
-            <FieldError message={errors.firstname?.message} />
+            <input id="firstname" autoComplete="given-name" {...field('firstname')} className={fieldShell} style={fieldStyle} />
+            <FieldError id="firstname" message={errors.firstname?.message} />
           </div>
           <div>
             <label htmlFor="lastname" className={labelClass} style={labelStyle}>
               Last name
             </label>
-            <input id="lastname" autoComplete="family-name" {...register('lastname')} className={fieldShell} style={fieldStyle} />
-            <FieldError message={errors.lastname?.message} />
+            <input id="lastname" autoComplete="family-name" {...field('lastname')} className={fieldShell} style={fieldStyle} />
+            <FieldError id="lastname" message={errors.lastname?.message} />
           </div>
         </div>
 
@@ -204,12 +211,12 @@ export default function ConsultingForm() {
             id="email"
             type="email"
             autoComplete="email"
-            {...register('email')}
+            {...field('email')}
             className={fieldShell}
             style={fieldStyle}
             placeholder="you@company.com"
           />
-          <FieldError message={errors.email?.message} />
+          <FieldError id="email" message={errors.email?.message} />
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -217,15 +224,15 @@ export default function ConsultingForm() {
             <label htmlFor="company" className={labelClass} style={labelStyle}>
               Company
             </label>
-            <input id="company" autoComplete="organization" {...register('company')} className={fieldShell} style={fieldStyle} />
-            <FieldError message={errors.company?.message} />
+            <input id="company" autoComplete="organization" {...field('company')} className={fieldShell} style={fieldStyle} />
+            <FieldError id="company" message={errors.company?.message} />
           </div>
           <div>
             <label htmlFor="role" className={labelClass} style={labelStyle}>
               Role <span style={{ color: 'var(--color-text-dark-muted)' }}>(optional)</span>
             </label>
-            <input id="role" autoComplete="organization-title" {...register('role')} className={fieldShell} style={fieldStyle} />
-            <FieldError message={errors.role?.message} />
+            <input id="role" autoComplete="organization-title" {...field('role')} className={fieldShell} style={fieldStyle} />
+            <FieldError id="role" message={errors.role?.message} />
           </div>
         </div>
 
@@ -234,7 +241,7 @@ export default function ConsultingForm() {
             <label htmlFor="companySize" className={labelClass} style={labelStyle}>
               Company size
             </label>
-            <select id="companySize" defaultValue="" {...register('companySize')} className={fieldShell} style={fieldStyle}>
+            <select id="companySize" defaultValue="" {...field('companySize')} className={fieldShell} style={fieldStyle}>
               <option value="" disabled>
                 Employees
               </option>
@@ -244,13 +251,13 @@ export default function ConsultingForm() {
                 </option>
               ))}
             </select>
-            <FieldError message={errors.companySize?.message} />
+            <FieldError id="companySize" message={errors.companySize?.message} />
           </div>
           <div>
             <label htmlFor="need" className={labelClass} style={labelStyle}>
               What you need
             </label>
-            <select id="need" defaultValue="" {...register('need')} className={fieldShell} style={fieldStyle}>
+            <select id="need" defaultValue="" {...field('need')} className={fieldShell} style={fieldStyle}>
               <option value="" disabled>
                 Choose one
               </option>
@@ -260,7 +267,7 @@ export default function ConsultingForm() {
                 </option>
               ))}
             </select>
-            <FieldError message={errors.need?.message} />
+            <FieldError id="need" message={errors.need?.message} />
           </div>
         </div>
 
@@ -305,12 +312,12 @@ export default function ConsultingForm() {
           <textarea
             id="message"
             rows={5}
-            {...register('message')}
+            {...field('message')}
             className={`${fieldShell} resize-none`}
             style={fieldStyle}
             placeholder="What do you want to fix or build?"
           />
-          <FieldError message={errors.message?.message} />
+          <FieldError id="message" message={errors.message?.message} />
         </div>
 
         {/* Honeypot: hidden from people and screen readers. */}

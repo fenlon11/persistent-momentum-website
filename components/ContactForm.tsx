@@ -100,12 +100,14 @@ export default function ContactForm() {
             id="name"
             type="text"
             {...register('name')}
+            aria-invalid={errors.name ? true : undefined}
+            aria-describedby={errors.name ? 'name-error' : undefined}
             className={fieldShell}
             style={fieldStyle}
             placeholder="Your name"
           />
           {errors.name && (
-            <p className="mt-2 text-sm text-red-600">{errors.name.message}</p>
+            <p id="name-error" role="alert" className="mt-2 text-sm text-red-600">{errors.name.message}</p>
           )}
         </div>
 
@@ -121,12 +123,14 @@ export default function ContactForm() {
             id="email"
             type="email"
             {...register('email')}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? 'email-error' : undefined}
             className={fieldShell}
             style={fieldStyle}
             placeholder="you@company.com"
           />
           {errors.email && (
-            <p className="mt-2 text-sm text-red-600">{errors.email.message}</p>
+            <p id="email-error" role="alert" className="mt-2 text-sm text-red-600">{errors.email.message}</p>
           )}
         </div>
 
@@ -142,12 +146,14 @@ export default function ContactForm() {
             id="message"
             rows={5}
             {...register('message')}
+            aria-invalid={errors.message ? true : undefined}
+            aria-describedby={errors.message ? 'message-error' : undefined}
             className={`${fieldShell} resize-none`}
             style={fieldStyle}
             placeholder="Investors, partners, talent, press — what brings you here?"
           />
           {errors.message && (
-            <p className="mt-2 text-sm text-red-600">{errors.message.message}</p>
+            <p id="message-error" role="alert" className="mt-2 text-sm text-red-600">{errors.message.message}</p>
           )}
         </div>
 

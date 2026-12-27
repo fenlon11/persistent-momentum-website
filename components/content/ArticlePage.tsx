@@ -122,11 +122,11 @@ export default function ArticlePage({ article }: { article: Article }) {
             ) : (
               <>Researched and drafted with AI assistance.</>
             )}{' '}
-            Reviewed and approved by {reviewer?.name ?? 'a Persistent Momentum editor'}. How we work:{' '}
+            Checked against its sources by {reviewer?.name ?? 'a second AI review'} and published by Persistent Momentum. How we work:{' '}
             <Link href="/editorial-policy" className="underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>
               /editorial-policy
             </Link>
-            . Spot an error?{' '}
+            . Tell us if we got something wrong:{' '}
             <Link href="/corrections" className="underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>
               /corrections
             </Link>

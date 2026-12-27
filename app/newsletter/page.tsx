@@ -3,75 +3,137 @@ import Link from 'next/link';
 import Footer from '@/components/Footer';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import SelfAuditLink from '@/components/SelfAuditLink';
+import IssueBody from '@/components/IssueBody';
+import { newestIssue, getIssues } from '@/content/issues';
 import { NEWSLETTER_NAME } from '@/lib/newsletter-copy';
 import { pageMetadata } from '@/lib/seo/metadata';
 
 export const metadata: Metadata = pageMetadata('/newsletter', {
-  title: `${NEWSLETTER_NAME} — Persistent Momentum`,
+  title: `${NEWSLETTER_NAME}: AI at work, with receipts | Persistent Momentum`,
   description:
-    'The Momentum Update: stay up to date on the AI news that matters. We track what the big AI companies ship and explain what it means for your business. Every item links to its primary source.',
+    'One email a week for owners of small businesses: one job worth handing to AI, what it took, what it cost in time and where it broke. Read a full sample issue first.',
 });
 
-const whatYouGet = [
-  {
-    title: 'What the big AI companies ship',
-    detail:
-      'The releases from the AI companies that matter to a business, and whether each one is announced, in preview, or available today.',
-  },
-  {
-    title: 'Primary sources only',
-    detail:
-      'Every item links to the announcement, the docs, the changelog or the paper. No rumors, no unnamed sources.',
-  },
-  {
-    title: 'One thing to try',
-    detail: 'A concrete thing you can do with what shipped, small enough to try the same day.',
-  },
+const text = { color: 'var(--color-text-dark)' };
+const muted = { color: 'var(--color-text-dark-muted)' };
+const h2 = 'text-2xl md:text-3xl font-bold mb-4';
+
+const arrives = [
+  'The receipt: the job, the numbers behind it, who checks the work, what broke, and a stamped verdict. The stamp is Hand it off, Not yet or Keep it.',
+  'One job worth handing off, with the steps and a prompt you can copy. When the verdict is Not yet, you get one thing to check this week instead.',
+  'What broke: one failure in plain words, and the fix.',
+  'Three that matter: three AI news items from the week, each marked Do it, Watch out or Ignore it for now, with a link to its source.',
+  'Every number about us comes from our own logs, and each issue says where.',
 ];
 
 export default function NewsletterPage() {
+  const issue = newestIssue();
+  const archive = getIssues();
   return (
     <main>
-      <section className="px-6 pt-16 pb-24 md:pt-24 md:pb-32" style={{ background: 'var(--color-bg)' }}>
+      <section className="px-6 pt-16 pb-12 md:pt-24 md:pb-16" style={{ background: 'var(--color-bg)' }}>
         <div className="max-w-3xl mx-auto">
           <p
             className="text-xs font-semibold uppercase tracking-widest mb-4"
             style={{ color: 'var(--color-primary)', letterSpacing: '0.12em' }}
           >
-            AI news that matters · From Persistent Momentum
+            {NEWSLETTER_NAME} · One email a week
           </p>
           <h1
             className="text-4xl md:text-5xl font-bold mb-5 leading-[1.1]"
-            style={{ color: 'var(--color-text-dark)', letterSpacing: '-0.02em' }}
+            style={{ ...text, letterSpacing: '-0.02em' }}
           >
-            {NEWSLETTER_NAME}
+            AI at work, with receipts.
           </h1>
-          <p className="text-lg mb-8" style={{ color: 'var(--color-text-dark-muted)' }}>
-            Stay up to date on the AI news that matters. We track what the big AI companies ship and explain what it means for your business.
+          <p className="text-lg mb-8" style={muted}>
+            We build and run small businesses with AI agents. Each week we show you one job worth handing to AI, what it took, and where it broke.
           </p>
 
-          <NewsletterSignup tone="light" />
+          <NewsletterSignup tone="light" emailOnly />
+        </div>
+      </section>
 
-          <h2 className="text-2xl font-bold mt-14 mb-5" style={{ color: 'var(--color-text-dark)', letterSpacing: '-0.02em' }}>
-            What you get
+      <section className="px-6 py-12 md:py-16" style={{ background: 'var(--color-bg-light-secondary)', borderTop: '1px solid var(--color-border)' }}>
+        <div className="max-w-3xl mx-auto grid gap-10 md:grid-cols-2">
+          <div>
+            <h2 className={h2} style={{ ...text, letterSpacing: '-0.02em' }}>
+              Who it is for
+            </h2>
+            <p className="text-base leading-relaxed" style={text}>
+              The owner or operator of a business with 1 to 50 people who wants AI to take work off their plate and is not an engineer. If you are building a small business with AI, you will get plenty out of it too.
+            </p>
+          </div>
+          <div>
+            <h2 className={h2} style={{ ...text, letterSpacing: '-0.02em' }}>
+              Who it is not for
+            </h2>
+            <p className="text-base leading-relaxed" style={text}>
+              If you want a daily feed of AI headlines or model benchmarks, other newsletters do that well. We do not predict, we do not cover politics or markets, and we will not tell you AI changes everything.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-6 py-12 md:py-16" style={{ background: 'var(--color-bg)' }}>
+        <div className="max-w-3xl mx-auto">
+          <h2 className={h2} style={{ ...text, letterSpacing: '-0.02em' }}>
+            What arrives, and how often
           </h2>
-          <ul className="space-y-5">
-            {whatYouGet.map((item) => (
-              <li key={item.title}>
-                <p className="text-lg font-semibold mb-1" style={{ color: 'var(--color-text-dark)' }}>
-                  {item.title}
-                </p>
-                <p className="text-base leading-relaxed" style={{ color: 'var(--color-text-dark-muted)' }}>
-                  {item.detail}
-                </p>
-              </li>
+          <p className="text-lg mb-4" style={text}>
+            One email a week. Each one has:
+          </p>
+          <ul className="list-disc pl-6 space-y-2 text-lg leading-relaxed" style={text}>
+            {arrives.map((a) => (
+              <li key={a}>{a}</li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section id="sample" className="px-6 py-12 md:py-16" style={{ background: 'var(--color-bg-light-secondary)', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
+        <div className="max-w-3xl mx-auto">
+          <h2 className={h2} style={{ ...text, letterSpacing: '-0.02em' }}>
+            Read a full issue first
+          </h2>
+          <p className="text-base mb-8" style={muted}>
+            This is what an issue looks like, start to finish.
+          </p>
+          <div className="px-3 py-8 sm:px-5 md:px-10 md:py-10" style={{ background: 'var(--color-bg-light-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)' }}>
+            <IssueBody issue={issue} headingLevel={3} />
+          </div>
+          {archive.length > 0 && (
+            <p className="mt-6 text-base" style={muted}>
+              Also at its own address:{' '}
+              <Link href={`/newsletter/issues/${issue.slug}`} className="font-semibold underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>
+                {issue.title}
+              </Link>
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="px-6 py-12 md:py-16" style={{ background: 'var(--color-bg)' }}>
+        <div className="max-w-3xl mx-auto">
+          <h2 className={h2} style={{ ...text, letterSpacing: '-0.02em' }}>
+            What we do with your address
+          </h2>
+          <p className="text-base leading-relaxed mb-8" style={text}>
+            We use it to send you this newsletter. You may get one email first asking you to confirm. Every email has an unsubscribe link. How we handle personal data is in our{' '}
+            <Link href="/privacy" className="underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>
+              privacy policy
+            </Link>
+            .
+          </p>
+          <NewsletterSignup tone="light" emailOnly />
           <SelfAuditLink />
-          <p className="mt-8 text-base" style={{ color: 'var(--color-text-dark-muted)' }}>
-            Who writes it and how every item is checked:{' '}
+          <p className="mt-8 text-base" style={muted}>
+            Who writes it and how we work:{' '}
             <Link href="/about" className="underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>
               About Persistent Momentum
+            </Link>{' '}
+            and our{' '}
+            <Link href="/editorial-policy" className="underline underline-offset-2" style={{ color: 'var(--color-primary)' }}>
+              editorial policy
             </Link>
             .
           </p>

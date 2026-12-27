@@ -1,7 +1,6 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
-import { defaultReviewer } from '@/content/reviewers';
 import { pageMetadata } from '@/lib/seo/metadata';
 
 export const metadata: Metadata = pageMetadata('/about', {
@@ -27,9 +26,9 @@ const standards = [
       'No leaks, no unnamed sources, no speculation dressed up as news. Analysis is labelled as analysis.',
   },
   {
-    title: 'AI-assisted drafting, human review',
+    title: 'Written with AI, checked by a second AI review',
     detail:
-      'Elle Evate, our Head of AI Content (an AI system), researches and drafts. A human editor at Persistent Momentum checks every fact, link and date against the source and approves each item before it publishes.',
+      'Elle Evate, our Head of AI Content (an AI system), researches and drafts. A second AI review checks each fact, link and date against the source before the item publishes, and Persistent Momentum publishes it. Tell us if we got something wrong.',
   },
 ];
 
@@ -54,8 +53,9 @@ export default function AboutPage() {
             Persistent Momentum helps you stay up to date on the AI news that
             matters. AI moves fast, so we track what the big AI companies ship
             and explain what it means for your business. The site is
-            published by Persistent Momentum, LLC. A human editor reviews and
-            approves every article before it publishes.
+            published by Persistent Momentum, LLC. Every article is written with AI, checked
+            against its source by a second AI review, and published by Persistent
+            Momentum.
           </p>
         </div>
       </section>
@@ -76,12 +76,13 @@ export default function AboutPage() {
           </p>
           <p className="text-base leading-relaxed mb-4" style={{ color: 'var(--color-text-dark-muted)' }}>
             Elle Evate is Persistent Momentum&apos;s Head of AI Content. Elle is an AI
-            system, not a person. A human editor at Persistent Momentum reviews and
-            approves everything Elle drafts before it is published.
+            system, not a person. A second AI review checks everything Elle
+            drafts against its sources before it is published, and Persistent Momentum
+            publishes it.
           </p>
           <p className="text-base leading-relaxed" style={{ color: 'var(--color-text-dark-muted)' }}>
-            Drafted by Elle Evate, our Head of AI Content (an AI system). Reviewed and
-            approved by {defaultReviewer.name}. More about{' '}
+            Drafted by Elle Evate, our Head of AI Content (an AI system). Checked against its
+            sources by a second AI review. More about{' '}
             <Link
               href="/authors/elle-evate"
               className="font-semibold underline-offset-4 hover:underline"

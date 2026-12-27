@@ -17,13 +17,16 @@ import { currentAttribution } from '@/lib/attribution';
 // Newsletter signup (fenlon11/pmOS#682). Posts to /api/newsletter, which submits to the PM
 // HubSpot form and keeps a Supabase backup. `tone` follows the section background: dark for the
 // home hero and footer, light for article and /newsletter slots. `compact` drops the first-name
-// field (footer).
+// field (footer). `emailOnly` drops the optional first name and company size too: one field and a button,
+// for the pages that promise a short form (/newsletter, home).
 export default function NewsletterSignup({
   tone = 'dark',
   compact = false,
+  emailOnly = false,
 }: {
   tone?: 'dark' | 'light';
   compact?: boolean;
+  emailOnly?: boolean;
 }) {
   const dark = tone === 'dark';
   const id = useId();
@@ -120,7 +123,7 @@ export default function NewsletterSignup({
 
   const labelClass = 'mb-1.5 block text-sm font-medium';
   // A visible focus ring on every control, light on the dark tone and electric on the light one.
-  const fieldClass = `w-full min-w-0 px-4 py-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 ${
+  const fieldClass = `w-full min-w-0 px-4 py-3.5 text-base placeholder:text-current/70 focus-visible:outline-2 focus-visible:outline-offset-2 ${
     dark ? 'focus-visible:outline-[var(--color-ice)]' : 'focus-visible:outline-[var(--color-electric)]'
   }`;
   const inputStyle = {
@@ -143,7 +146,7 @@ export default function NewsletterSignup({
       {/* Compact forms sit in narrow columns (footer, article summary): stay stacked until lg, or the
           email field collapses to ~80px at 640px beside the fixed-width button. */}
       <div className={`flex flex-col gap-3 ${compact ? 'lg:flex-row' : 'sm:flex-row'}`}>
-        {!compact && (
+        {!compact && !emailOnly && (
           <div className="sm:w-36">
             <label htmlFor={`${id}-firstname`} className={labelClass} style={{ color: muted }}>
               First name (optional)
@@ -179,7 +182,8 @@ export default function NewsletterSignup({
 
       {/* The optional size sits before Subscribe, on screen and in tab order, so a reader passes it
           before submitting (fenlon11/pmOS#3984). */}
-      <div className={`mt-3 flex flex-col gap-3 ${compact ? 'lg:flex-row lg:items-end' : 'sm:flex-row sm:items-end'}`}>
+      <div className={`mt-3 flex flex-col gap-3 ${compact || emailOnly ? 'lg:flex-row lg:items-end' : 'sm:flex-row sm:items-end'}`}>
+        {!emailOnly && (
         <div className="min-w-0 flex-1">
           <label htmlFor={`${id}-company-size`} className={labelClass} style={{ color: muted }}>
             Company size (optional)
@@ -201,6 +205,7 @@ export default function NewsletterSignup({
             ))}
           </select>
         </div>
+        )}
         <button
           type="submit"
           disabled={state === 'sending'}

@@ -64,7 +64,7 @@ test('drafts are hidden in production only', () => {
 });
 
 // PM's own weekly-publishing case study (fenlon11/pmOS#3510): PM's story only, one CTA to /consulting.
-test('case study guide: valid, human-reviewed, one /consulting link, no must-not-appear term', () => {
+test('case study guide: valid, signed off by the reviewer allowlist, one /consulting link, no must-not-appear term', () => {
   const raw = fs.readFileSync(
     new URL('../../content/guides/how-persistent-momentum-publishes-ai-news-weekly.mdx', import.meta.url),
     'utf8',

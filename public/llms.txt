@@ -1,6 +1,6 @@
 # Persistent Momentum
 
-> AI news for people who run a business. AI moves fast: we track what the big AI companies ship and explain what it means for your business. Every article links to its primary sources, is drafted by Elle Evate (our Head of AI Content, an AI system) and is reviewed and approved by a human editor at Persistent Momentum before it is published. Persistent Momentum also offers business and AI systems consulting.
+> AI news for people who run a business. AI moves fast: we track what the big AI companies ship and explain what it means for your business. Every article links to its primary sources, is written with AI by Elle Evate (our Head of AI Content, an AI system), checked against its sources by a second AI review, and published by Persistent Momentum. No person approves each article. Tell us if we got something wrong. Persistent Momentum also offers business and AI systems consulting.
 
 ## Read
 
@@ -11,6 +11,6 @@
 ## About
 
 - [About](https://persistentmomentum.com/about): who writes the site and how it is sourced
-- [Editorial policy](https://persistentmomentum.com/editorial-policy): sourcing rules, AI-assisted drafting, human review, what is automated
+- [Editorial policy](https://persistentmomentum.com/editorial-policy): sourcing rules, how an article is written and checked, what is automated
 - [Corrections](https://persistentmomentum.com/corrections): how to report an error, and the corrections log
 - [Contact](https://persistentmomentum.com/contact): info@persistentmomentum.com

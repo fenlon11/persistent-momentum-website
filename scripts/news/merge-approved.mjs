@@ -124,7 +124,7 @@ export function readbackBody({ pr, row, mergeCommit, results }) {
   const bad = results.filter((r) => r.status !== 200);
   return [
     '<!-- pm-news-merge-readback -->',
-    `## Merged on Matt's answer to decision ${id8(row.id)}`,
+    `## Merged on the answer to decision ${id8(row.id)}`,
     '',
     `Decision ${row.id} answered "${row.option}". Squash-merged PR #${pr} as ${mergeCommit} (\`scripts/news/merge-approved.mjs\`, fenlon11/pmOS#2210).`,
     '',

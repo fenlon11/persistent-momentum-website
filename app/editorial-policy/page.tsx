@@ -1,14 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import PageShell from '@/components/content/PageShell';
-import { defaultReviewer } from '@/content/reviewers';
 import { pageMetadata } from '@/lib/seo/metadata';
 import { SITE_EMAIL } from '@/lib/site';
 
 export const metadata: Metadata = pageMetadata('/editorial-policy', {
   title: 'Editorial policy — Persistent Momentum',
   description:
-    'How Persistent Momentum sources, drafts, reviews and corrects its AI news, and which steps are automated and which are done by a person.',
+    'How Persistent Momentum sources, writes, checks and corrects its AI news: written with AI, checked against the source by a second AI review, published by us.',
 });
 
 const text = { color: 'var(--color-text-dark)' };
@@ -26,14 +25,15 @@ const sourcing = [
 const automated = [
   'Watching AI company announcements, docs and changelogs for new releases.',
   'Drafting the article, the summary and the metadata from the primary sources.',
+  'Checking the article against its sources with a second AI review: it fetches every source page, tests each claim against it, rewords a claim to what the source says where it can, and drops the article if a claim cannot be supported or a source cannot be read.',
+  'Publishing the article once that check passes.',
   'Building the site, the RSS feed and the sitemaps, and notifying search engines when a page changes.',
 ];
 
 const human = [
-  'Deciding whether an item runs at all.',
-  'Checking every fact, link, date, quote and headline, including the structured data, against the source.',
-  'Approving the article before it is published. Nothing publishes without that approval.',
-  'Handling corrections.',
+  'Setting the sourcing rules on this page and changing them when they fall short.',
+  'Owning the site: Persistent Momentum, LLC is responsible for every page on it.',
+  'Handling corrections that people send us.',
 ];
 
 function List({ items }: { items: string[] }) {
@@ -64,8 +64,9 @@ export default function EditorialPolicyPage() {
       title="How we make Persistent Momentum"
       intro={
         <p>
-          Every article on this site is drafted with AI and reviewed by a human editor before it is
-          published. This page says who does what.
+          Every article on this site is written with AI, checked against the source by a second AI
+          review, and published by Persistent Momentum. No person approves each article before it
+          goes out. This page says who does what, and how to flag a mistake.
         </p>
       }
     >
@@ -81,11 +82,13 @@ export default function EditorialPolicyPage() {
           </p>
         </Section>
 
-        <Section title="Who reviews">
+        <Section title="Who checks">
           <p className="text-lg leading-relaxed" style={text}>
-            Every article is reviewed by a human editor at Persistent Momentum, who checks it against
-            its sources and approves it before it is published. Each article ends with a line saying
-            how it was made: drafted by Elle Evate, reviewed and approved by {defaultReviewer.name}.
+            A second AI review, separate from the one that drafted the article, checks it against its
+            sources before it is published. It can miss things, and it is not a person. Each article
+            ends with a line saying how it was made: written with AI by Elle Evate, checked against
+            its sources by a second AI review, published by Persistent Momentum. Tell us if we got
+            something wrong and we will fix it in public.
           </p>
         </Section>
 

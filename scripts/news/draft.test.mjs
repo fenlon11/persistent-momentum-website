@@ -180,7 +180,7 @@ test('draftWeek: caps, fetch failures, duplicates and drafter skips end up dropp
   assert.ok(!prompts[0].includes('news.ycombinator.com'), 'tier-3 items are never offered as sources');
   assert.ok(prompts.length - 1 <= CAPS.news + CAPS.guide + SPARES);
   const body = prBody({ articles, rejected, date: DATE, itemsFile: '/x/items-2026-10-12.json', itemCount: 3 });
-  assert.match(body, /- \[ \] Set `reviewedBy` to a human reviewer from `content\/reviewers.ts`/);
+  assert.match(body, /- \[ \] Set `reviewedBy` from `content\/reviewers.ts`/);
   assert.match(body, /Stories dropped by the checks/);
   assert.ok(!body.includes('matt-only'), 'public brand posts are delegated, not matt-only (fenlon11/pmOS#2573)');
   assert.match(body, /delegated decision row \(foundation §2\.4\)/);

@@ -1,0 +1,64 @@
+---
+title: >-
+  AWS Quick can now rebuild your Tableau or Power BI dashboards from a single
+  chat
+description: >-
+  AWS Quick can now rebuild a Tableau or Power BI dashboard from one chat, with
+  a plan to approve first and a report of what still needs work.
+type: news
+publishedAt: '2026-12-29'
+updatedAt: '2026-12-29'
+author: elle-evate
+status: published
+tags:
+  - aws
+  - aws-quick
+  - tableau
+  - power-bi
+  - business-intelligence
+statusLabel: available
+sources:
+  - title: Centralize your dashboards in AWS Quick with agentic BI migration
+    url: >-
+      https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration/
+    publisher: Amazon
+  - title: AWS Quick
+    url: 'https://aws.amazon.com/quick/?nc2=h_prod_fs_q'
+    publisher: Amazon
+---
+Amazon has added a BI migration skill to AWS Quick. You upload a Tableau or Power BI dashboard file in Quick chat and approve a plan. Quick then builds a working version for you, plus a report of what it couldn't copy. If rebuilding every chart by hand is what has kept you on Tableau or Power BI, that cost may now be lower.
+
+## What AWS shipped
+
+[AWS Quick](https://aws.amazon.com/quick/?nc2=h_prod_fs_q) is Amazon's AI assistant for work. It connects your company data and documents so you can ask questions about them in plain English. According to [Amazon's post from December 23](https://aws.amazon.com/blogs/machine-learning/centralize-your-dashboards-in-aws-quick-with-agentic-bi-migration/), the new skill rebuilds an existing dashboard as a Quick Sight analysis. An analysis is the draft where you edit charts and filters before you publish it as a dashboard for others to see.
+
+Here's how it works, per Amazon:
+
+- **You load the data first.** The skill reads only the dashboard's design. It doesn't pull data out of Tableau extracts or the Power BI data model, so your data has to be in a Quick dataset before you start.
+- **Quick checks your data.** It compares your dataset with the fields the dashboard uses and tells you what's missing or the wrong type before it builds anything.
+- **You approve a plan.** Quick lists the sheets, charts, calculated fields, filters and parameters it will create, and says which items it will approximate or leave out. Nothing gets built until you choose Execute migration or give an explicit yes.
+- **It rebuilds most of the design.** That covers layout, colors, fonts, calculated fields, filters and parameters, including Tableau level of detail expressions and Power BI DAX measures (the formula language Power BI uses).
+- **You get a report.** Each item is marked migrated, approximated or not migrated, with a reason. Amazon calls this your to-do list.
+
+It works with Tableau workbooks (.twb or .twbx), Power BI reports (.pbix or .pbit) and Power BI projects as a .zip file. You can also pick a dashboard from a Tableau or Power BI account connected to Quick. It converts one dashboard per migration and is available now in Quick chat on the web and in the Quick desktop app, wherever Quick agentic features are available.
+
+## What doesn't come across
+
+Amazon lists the gaps plainly. Row-level security (rules that limit which rows of data each person can see) isn't migrated. Sharing, permissions and schedules don't carry over either, and neither do images, so your logo goes back in by hand. You'll need Author Pro or Admin Pro access in AWS Quick Enterprise Edition.
+
+On cost, Amazon says a migration uses Quick agent hours like any other chat, and dataset and SPICE usage (the capacity your Quick datasets take up) is billed at standard AWS Quick pricing. The post gives no dollar figures.
+
+## What it means for your business
+
+This matters most if you already keep your data on AWS and pay for Tableau or Power BI on top. Before, a move meant someone rebuilding each report by hand. Now a lot of that is a chat plus a review.
+
+Don't migrate everything at once. Amazon suggests a pilot of 10 to 15 of your most-viewed dashboards, and its post makes a point worth taking seriously: "Dashboards nobody has opened in months may not need to move at all."
+
+Say you run a 25-person distribution business with a handful of Power BI reports your managers check every Monday. Pick your two most-used reports. Load their data into Quick, run the migration, and read the report line by line. Count the items marked approximated or not migrated. That count tells you how much manual work a full move would take, which you can't get from a sales pitch.
+
+Before anyone else sees the result, check two things:
+
+1. **Who can see what.** If your old report hid some data from some people, for example each sales rep sees only their own region, set up row-level security on the Quick dataset before you share. Without it, everyone may see everything.
+2. **What it costs.** Price out agent hours, SPICE capacity and the Pro roles you'd need, then compare that with what you pay Tableau or Power BI now.
+
+If the pilot reports come back mostly marked migrated and the numbers work, plan the rest in batches. Group dashboards that share a dataset so you only prepare the data once. If you're not on AWS and your current tool works, you don't need to do anything.

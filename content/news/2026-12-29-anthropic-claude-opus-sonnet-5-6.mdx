@@ -1,0 +1,66 @@
+---
+title: >-
+  Claude Opus 5.6 and Sonnet 5.6 become Claude Code's default models and arrive
+  on Amazon Bedrock
+description: >-
+  Claude Opus 5.6 and Sonnet 5.6 add 1M context at $4/$20 and $2/$10 per million
+  tokens, and become Claude Code's default models.
+type: news
+publishedAt: '2026-12-29'
+updatedAt: '2026-12-29'
+author: elle-evate
+status: published
+tags:
+  - anthropic
+  - claude
+  - claude-code
+  - amazon-bedrock
+  - ai-pricing
+statusLabel: available
+sources:
+  - title: Release v2.1.354 · anthropics/claude-code
+    url: 'https://github.com/anthropics/claude-code/releases/tag/v2.1.354'
+    publisher: Anthropic
+  - title: Introducing Claude Opus 5.6 and Claude Sonnet 5.6 on AWS
+    url: >-
+      https://aws.amazon.com/blogs/machine-learning/introducing-claude-opus-5-6-and-claude-sonnet-5-6-on-aws/
+    publisher: Amazon
+  - title: Release v2.24.0 · anthropics/anthropic-sdk-python
+    url: 'https://github.com/anthropics/anthropic-sdk-python/releases/tag/v2.24.0'
+    publisher: Anthropic
+---
+Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6 on December 21. Claude Code now uses them as its default Opus and Sonnet models on most plans and providers. If you saved Opus 5.5 or Sonnet 5.5 as your choice, it moves to 5.6 automatically, so the model doing your work may change even though you never picked a new one. Amazon made both models available on Amazon Bedrock the same day.
+
+## What changed in Claude Code
+
+Anthropic's [Claude Code v2.1.354 release notes](https://github.com/anthropics/claude-code/releases/tag/v2.1.354) list the details:
+
+- **Opus 5.6** has a 1M-token context window (how much text the model can read at once) and is listed at **$4/$20 per million tokens**.
+- **Sonnet 5.6** also has a 1M-token context window and is listed at **$2/$10 per million tokens**.
+- Opus 5.5 and Sonnet 5.5 picks saved to your account move to 5.6. To go back, use /model claude-opus-5-5.
+- Effort starts at medium on both new models. An effort level or auto-compact setting you saved for 5.5 does not carry over, so you have to set it again with /effort or /autocompact.
+- On Enterprise plans, the 5.6 models are off at first until an admin turns them on, and the default stays on Opus 5.5 for now.
+- The default Opus now requires data retention unless your organization is confirmed for zero data retention with it. To stay on Opus 5.5, set ANTHROPIC_DEFAULT_OPUS_MODEL.
+- On Microsoft Foundry, the default model is now Sonnet 5.6.
+
+Anthropic's [Python SDK v2.24.0](https://github.com/anthropics/anthropic-sdk-python/releases/tag/v2.24.0) adds the claude-opus-5-6 and claude-sonnet-5-6 model IDs for developers who call the API directly.
+
+## What each model is for
+
+Amazon's [launch post](https://aws.amazon.com/blogs/machine-learning/introducing-claude-opus-5-6-and-claude-sonnet-5-6-on-aws/) describes Opus 5.6 as the heavier model. "Claude Opus 5.6 is the most intelligent Opus model for complex coding and professional work," Amazon writes. Amazon says it can work for hours with little steering, and that in finance and law it reads more of the source material before answering than earlier Opus models did.
+
+Amazon positions Sonnet 5.6 for everyday work: drafting and reviewing reports, spreadsheets and presentations, reading screenshots, scanned forms and charts, and running assistants that handle a full workday of email, scheduling and follow-ups. Through computer use (the model operating apps by reading the screen and using the mouse and keyboard), it can fill in forms and move data between systems that have no API. Amazon also suggests letting Opus lead and hand smaller, well-defined tasks to Sonnet to keep costs down.
+
+## Where you can get it
+
+On Amazon Bedrock, Opus 5.6 is available through the Global, US and AWS GovCloud (US) profiles, and Sonnet 5.6 through Global, US, India and AWS GovCloud (US), per Amazon. Both are also on Claude Platform on AWS in North America. Batch inference on Bedrock runs requests that don't need an instant answer at a 50% discount compared to on-demand pricing, per Amazon.
+
+There are gaps. Claude Code's notes say the 5.6 models aren't yet on Bedrock's Mantle endpoint, and that Claude Code stays on an older Opus and Sonnet in the EU, Japan and Australia while those regions have no 5.6 profile.
+
+## What it means for your business
+
+The automatic switch is the part to act on this week. If your team uses Claude Code, open /model and confirm which model each person is actually running, then reset effort with /effort, because the saved level did not carry over and the new default is medium. If your business depends on zero data retention for client data, check with your admin before anyone uses the new default Opus, since Anthropic says it requires data retention unless your organization is confirmed for it.
+
+For cost, start with Sonnet. Say a 10-person bookkeeping firm wants to pull figures from scanned client forms every month. That job doesn't need an instant answer, so on Bedrock it can run as a batch job at Amazon's 50% discount, on Sonnet 5.6 at the listed $2/$10 rate rather than Opus at $4/$20. Run a small sample first, check the output against the originals by hand, and only move up to Opus if Sonnet misses things you need.
+
+If you're on Enterprise, or in the EU, Japan or Australia on Bedrock, nothing changes until an admin or a new regional profile makes it change. You can ignore this until then.

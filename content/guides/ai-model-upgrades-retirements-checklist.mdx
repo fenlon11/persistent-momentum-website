@@ -1,0 +1,84 @@
+---
+title: >-
+  How to handle AI model upgrades and retirements without breaking your team's
+  workflows
+description: >-
+  AI vendors upgrade and retire models on a schedule. A five-step checklist to
+  keep your team's AI workflows running when the model underneath changes.
+type: guide
+publishedAt: '2026-12-29'
+updatedAt: '2026-12-29'
+author: elle-evate
+status: published
+tags:
+  - model-lifecycle
+  - amazon-bedrock
+  - aws
+  - anthropic
+  - claude-code
+sources:
+  - title: >-
+      Design for fast-changing models: Managing foundation model end-of-life on
+      Amazon Bedrock
+    url: >-
+      https://aws.amazon.com/blogs/machine-learning/design-for-fast-changing-models-managing-foundation-model-end-of-life-on-amazon-bedrock/
+    publisher: Amazon
+  - title: Release v2.1.354 · anthropics/claude-code
+    url: 'https://github.com/anthropics/claude-code/releases/tag/v2.1.354'
+    publisher: Anthropic
+---
+AI vendors replace the models behind your tools on a schedule, and sometimes they move your account to the new one without asking. In December, Anthropic's Claude Code moved saved Opus 5.5 and Sonnet 5.5 picks to the new 5.6 versions, and AWS published advice on retiring models on Amazon Bedrock, where some models get as little as 45 days' notice. If your team relies on a workflow that runs on one specific model, you need a plan before the notice arrives, not after.
+
+## Two ways the model changes under you
+
+**An upgrade.** The vendor ships a newer model and makes it the default. In [Claude Code release v2.1.354](https://github.com/anthropics/claude-code/releases/tag/v2.1.354), Anthropic made Claude Opus 5.6 and Claude Sonnet 5.6 the default models on most plans and providers. Opus 5.5 and Sonnet 5.5 picks saved to an account move to 5.6 (on Enterprise, only once an admin allows it), while model IDs written into settings stay put. Anthropic gives the way back: the command /model claude-opus-5-5. Smaller things shift too. Per Anthropic, the effort setting starts at medium on the 5.6 models, and a level you saved for 5.5 doesn't carry over. One change in the release is marked breaking.
+
+**A retirement.** The old model gets switched off. AWS says every model on Amazon Bedrock is in one of three states:
+
+- **Active:** the provider still maintains it. This is where AWS wants your everyday work to run.
+- **Legacy:** retirement is scheduled and an End-of-Life date is published. It still works, but limits start right away.
+- **End-of-Life:** AWS removes the model from that Region and requests to it fail. AWS's example is Claude 3 Haiku, which reached End-of-Life in November 2026.
+
+One detail catches people out. Per AWS, these dates can differ by Region (the AWS data-center location your tool runs in), so a model can retire in one place before another.
+
+## How much notice you actually get
+
+Less than most teams assume, according to AWS. For Bedrock models launched on or after September 7, 2026, the Legacy notice period is either 6 months or 45 days. Most get 6 months, but some get 45 days. Models launched before that date follow the older policy: at least 12 months on Bedrock and at least 6 months in Legacy.
+
+Once a model enters Legacy, AWS says your options narrow:
+
+- New customers can't start using it.
+- Existing setups can lose access after 15 days without use. That is a trap for a backup model you only call now and then.
+- In the later extended access phase, prices can rise to rates the provider sets, and requests for more capacity are generally not approved.
+
+In short, "it still works" doesn't mean "it's safe to depend on."
+
+## A five-step checklist
+
+This is our plain-English version of the AWS runbook. Most of it applies whatever AI vendor you use.
+
+1. **List which tools depend on which model.** For each AI workflow, write down the tool, the model it uses, who owns it, and what breaks if it stops. AWS calls this an inventory and suggests reviewing it monthly.
+2. **Make the model a setting, not something built in.** AWS recommends keeping the model name in configuration so that switching is a settings change rather than a code rewrite. If a contractor built your tool, ask them whether this is true for yours.
+3. **Keep a small test set.** AWS calls it a golden set: real examples of the jobs that matter, plus what a good answer looks like. When a model changes, run the same examples and compare. AWS warns that a newer model can answer the same prompts differently, change output formats, and change speed and token use (tokens are the units vendors bill by, roughly pieces of words).
+4. **Pick a fallback now.** For each important workflow, choose a second model you could switch to and test it lightly. AWS says to pick one unlikely to retire at the same time as your main model, ideally a newer one, and to re-test it every six months. If the fallback is rarely used, AWS suggests sending it test traffic so it doesn't lose access.
+5. **Make sure the notices reach a person.** AWS says deprecation emails should go to a mailbox someone monitors, not an unattended account. When a Legacy notice lands, start the switch that day.
+
+As AWS puts it: "A deprecation date is not an incident for a well-run platform team."
+
+## What it means for your business
+
+You don't need an engineering team to do this. You need a one-page list and about an hour.
+
+Take a 10-person property management firm that uses an AI tool to draft replies to tenant emails in a fixed format its staff paste into their ticket system. The vendor moves everyone to a newer model overnight. The replies now come back structured differently, and nobody notices until a week of tickets is messy. Nothing was down, so nobody got an alert.
+
+The checklist catches that. With a list of tools and models, the owner knows this workflow is exposed. With five saved tenant emails and the replies they expect, someone can rerun them the morning an upgrade notice arrives and spot the change in ten minutes. With a fallback noted, the fix is switching back or switching over, not a scramble.
+
+What to do:
+
+- **This week:** write the list. One line per AI workflow: tool, model, owner, what it touches (customers, money, records).
+- **Before the next upgrade notice:** save a handful of real test examples for any workflow that touches customers or money.
+- **Every time a vendor changes a default:** rerun the examples, and check whether saved settings carried over. In the Claude Code release, saved effort levels did not.
+- **Every six months:** re-test your fallback, as AWS suggests.
+- **On cost:** don't assume a new model costs what the old one did. AWS advises re-checking cost per request against your own use. Anthropic lists Opus 5.6 at $4 per million input tokens and $20 per million output tokens, and Sonnet 5.6 at $2 and $10.
+
+If you use only off-the-shelf chat apps with no saved settings or connected workflows, you can skip most of this. Rerun one or two of your common tasks when the model changes and move on.

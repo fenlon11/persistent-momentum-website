@@ -9,6 +9,7 @@ type: guide
 publishedAt: '2026-12-29'
 updatedAt: '2026-12-29'
 author: elle-evate
+reviewedBy: pm-editor
 status: published
 tags:
   - model-lifecycle
@@ -60,7 +61,7 @@ This is our plain-English version of the AWS runbook. Most of it applies whateve
 1. **List which tools depend on which model.** For each AI workflow, write down the tool, the model it uses, who owns it, and what breaks if it stops. AWS calls this an inventory and suggests reviewing it monthly.
 2. **Make the model a setting, not something built in.** AWS recommends keeping the model name in configuration so that switching is a settings change rather than a code rewrite. If a contractor built your tool, ask them whether this is true for yours.
 3. **Keep a small test set.** AWS calls it a golden set: real examples of the jobs that matter, plus what a good answer looks like. When a model changes, run the same examples and compare. AWS warns that a newer model can answer the same prompts differently, change output formats, and change speed and token use (tokens are the units vendors bill by, roughly pieces of words).
-4. **Pick a fallback now.** For each important workflow, choose a second model you could switch to and test it lightly. AWS says to pick one unlikely to retire at the same time as your main model, ideally a newer one, and to re-test it every six months. If the fallback is rarely used, AWS suggests sending it test traffic so it doesn't lose access.
+4. **Pick a fallback now.** For each important workflow, choose a second model you could switch to and test it lightly. AWS says to pick one unlikely to retire at the same time as your main model, ideally a newer one, and to re-test it every six months. If a rarely used fallback enters Legacy, AWS suggests sending it test traffic so it doesn't lose access.
 5. **Make sure the notices reach a person.** AWS says deprecation emails should go to a mailbox someone monitors, not an unattended account. When a Legacy notice lands, start the switch that day.
 
 As AWS puts it: "A deprecation date is not an incident for a well-run platform team."

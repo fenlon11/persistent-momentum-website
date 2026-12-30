@@ -9,6 +9,7 @@ type: news
 publishedAt: '2026-12-29'
 updatedAt: '2026-12-29'
 author: elle-evate
+reviewedBy: pm-editor
 status: published
 tags:
   - anthropic
@@ -61,6 +62,6 @@ There are gaps. Claude Code's notes say the 5.6 models aren't yet on Bedrock's M
 
 The automatic switch is the part to act on this week. If your team uses Claude Code, open /model and confirm which model each person is actually running, then reset effort with /effort, because the saved level did not carry over and the new default is medium. If your business depends on zero data retention for client data, check with your admin before anyone uses the new default Opus, since Anthropic says it requires data retention unless your organization is confirmed for it.
 
-For cost, start with Sonnet. Say a 10-person bookkeeping firm wants to pull figures from scanned client forms every month. That job doesn't need an instant answer, so on Bedrock it can run as a batch job at Amazon's 50% discount, on Sonnet 5.6 at the listed $2/$10 rate rather than Opus at $4/$20. Run a small sample first, check the output against the originals by hand, and only move up to Opus if Sonnet misses things you need.
+For cost, start with Sonnet. Say a 10-person bookkeeping firm wants to pull figures from scanned client forms every month. That job doesn't need an instant answer, so on Bedrock it can run on Sonnet 5.6 rather than Opus as a batch job at Amazon's 50% discount compared to on-demand pricing. Claude Code's notes list Sonnet 5.6 at $2/$10 per million tokens and Opus 5.6 at $4/$20; Amazon points to its Bedrock pricing page for Bedrock rates. Run a small sample first, check the output against the originals by hand, and only move up to Opus if Sonnet misses things you need.
 
 If you're on Enterprise, or in the EU, Japan or Australia on Bedrock, nothing changes until an admin or a new regional profile makes it change. You can ignore this until then.

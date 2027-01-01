@@ -1,0 +1,19 @@
+# Gitleaks config — extend the built-in ruleset; allowlist only known-safe files and names.
+# Run by .githooks/pre-commit on the staged diff. Same layout as fenlon11/persistent-workforce.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Example env files, build output and environment variable names (not values)"
+paths = [
+  '''\.env\.(example|sample|template)$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.claude/worktrees/''',
+  '''(^|/)(dist|build|\.next|out)/''',
+  '''(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$''',
+]
+regexes = [
+  '''process\.env\.[A-Z0-9_]+''',
+  '''\$\{?[A-Z][A-Z0-9_]*(:[-?][^}]*)?\}?''',
+]
